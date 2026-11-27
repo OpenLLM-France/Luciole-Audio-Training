@@ -15,8 +15,10 @@ fr get different clips when the class has 2 x cap clips, otherwise they share th
 (2 x cap - available); uncapped classes have the same clips in both. dev (1609 clips validated by
 people, 33 languages, el only there) is kept whole, in both prompt languages.
 
-The answer is the bare language: the ISO code by default ("Which language is this?" -> "pt"), the
-name when the prompt asks for it (NAME_FRACTION of the lines, "Name the language..." -> "Portuguese").
+The answer is the bare language, by MODES (share of the lines): the language tag by default (plain
+questions or tag requests, "Which language is this?" -> "<pt>", the tags of the language_tags prompts
+of the ASR data), the ISO code when the prompt asks for the code ("What is the language code?" -> "pt"),
+the name when it asks for the name ("Name the language..." -> "Portuguese").
 Codes are ISO 639-1 (iw -> he, jw -> jv), ISO 639-3 for ceb, haw, sco, war, which have none.
 
 Output: $DATA_FOLDER/nemo/misc/{en,fr}/clean/VoxLingua_lang_identification/{train,dev}.jsonl
@@ -50,14 +52,19 @@ OTHER_CAP = 1000
 MERGED = {"nn": "no"}
 MERGED_NAMES = {"no": ("no", "Norwegian", "norvégien")}
 
-# "code": answered by the ISO code (plain questions = the default); "name": asks for the name
+# "tag": answered by the language tag (plain questions = the default); "code": asks for the ISO code;
+# "name": asks for the name
 PROMPTS = {
     "en": {
-        "code": [
+        "tag": [
             "Which language is this?",
             "What language is spoken?",
             "Identify the language.",
             "Identify the spoken language.",
+            "Give the language tag of this audio.",
+            "What is the language tag?",
+        ],
+        "code": [
             "Give the language code of this audio.",
             "Give the ISO code of the spoken language.",
             "What is the language code?",
@@ -73,11 +80,15 @@ PROMPTS = {
         ],
     },
     "fr": {
-        "code": [
+        "tag": [
             "Quelle est cette langue ?",
             "Quelle langue est parlée dans l'audio ?",
             "Identifiez la langue.",
             "Identifiez la langue parlée.",
+            "Donnez la balise de langue de l'audio.",
+            "Quelle est la balise de langue ?",
+        ],
+        "code": [
             "Donnez le code langue de l'audio.",
             "Donnez le code ISO de la langue parlée.",
             "Quel est le code de langue ?",
@@ -93,7 +104,7 @@ PROMPTS = {
         ],
     },
 }
-NAME_FRACTION = 1 / 3
+MODES = {"tag": 0.5, "code": 0.25, "name": 0.25}
 FILE_RE = re.compile(r"^(?P<video>.+)__U__S\d+---\d+\.\d+-\d+\.\d+\.wav$")
 
 
@@ -153,10 +164,10 @@ def split_en_fr(clips, cap, rng):
 
 def make_line(prompt_lang, root, split, folder, name, duration, rng):
     _, iso, en, fr = label(folder)
-    mode = "name" if rng.random() < NAME_FRACTION else "code"
+    mode = rng.choices(list(MODES), weights=list(MODES.values()))[0]
     question = rng.choice(PROMPTS[prompt_lang][mode])
     lang_name = en if prompt_lang == "en" else fr
-    answer = lang_name[0].upper() + lang_name[1:] if mode == "name" else iso
+    answer = {"tag": f"<{iso}>", "code": iso, "name": lang_name[0].upper() + lang_name[1:]}[mode]
     return {
         "id": f"{folder}--{name[:-4]}",
         "conversations": [

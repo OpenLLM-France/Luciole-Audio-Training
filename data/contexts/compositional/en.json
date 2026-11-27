@@ -9,6 +9,7 @@
   "language_names": {"fr": "French", "en": "English", "ar": "Arabic", "de": "German", "nl": "Dutch",
                      "es": "Spanish", "it": "Italian", "pt": "Portuguese"},
   "examples": {
+    "language_tags": ["<fr>", "<en>", "<de>", "<es>", "<it>", "<pt>", "<nl>", "<ar>"],
     "events": ["[laughter]", "[applause]", "[music]", "[noise]", "[cough]", "[breath]", "[inaudible]", "[beep]", "[silence]"]
   },
   "bases": {
@@ -66,6 +67,18 @@
     ]
   },
   "axes": {
+    "language_tags": {
+      "yes": {
+        "clause": ["marking the spoken language with a tag like {ex}", "stating the language of the audio", "starting each passage with its language", "adding the language", "with a language tag at each language change"],
+        "sentence": ["Mark the spoken language with a tag like {ex}.", "Add the language of the audio.", "State the spoken language.", "Start each passage with its language, for example {ex}.", "The spoken language must be marked with a tag like {ex}.", "A language tag at each language change."],
+        "kv": [["Language tags: yes"], ["Language tag: yes"]]
+      },
+      "no": {
+        "clause": ["without stating the language", "without language tags", "without specifying the spoken language"],
+        "sentence": ["Do not state the language.", "Do not add any language tag.", "No language tags."],
+        "kv": [["Language tags: no"], ["Language tag: none"]]
+      }
+    },
     "language": {
       "explicit": {
         "clause": ["in {lang}", "directly in {lang}", "in {lang}, without translating"],
@@ -237,8 +250,7 @@
         ],
         "question": [
           "Can you translate this",
-          "Could you translate this recording",
-          "What does this mean"
+          "Could you translate this recording"
         ],
         "noun": [
           "Translation of this audio",

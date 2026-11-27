@@ -10,6 +10,7 @@
   "language_names": {"fr": "Französisch", "en": "Englisch", "ar": "Arabisch", "de": "Deutsch", "nl": "Niederländisch",
                      "es": "Spanisch", "it": "Italienisch", "pt": "Portugiesisch"},
   "examples": {
+    "language_tags": ["<fr>", "<en>", "<de>", "<es>", "<it>", "<pt>", "<nl>", "<ar>"],
     "events": ["[laughter]", "[applause]", "[music]", "[noise]", "[cough]", "[breath]", "[inaudible]", "[beep]", "[silence]"]
   },
   "bases": {
@@ -63,6 +64,18 @@
     ]
   },
   "axes": {
+    "language_tags": {
+      "yes": {
+        "clause": ["mit der gesprochenen Sprache als Tag wie {ex}", "mit Angabe der Sprache des Audios", "wobei jeder Abschnitt mit seiner Sprache beginnt", "mit Angabe der Sprache", "mit einem Sprach-Tag bei jedem Sprachwechsel"],
+        "sentence": ["Gib die gesprochene Sprache mit einem Tag wie {ex} an.", "Gib die Sprache des Audios an.", "Nenne die gesprochene Sprache.", "Beginne jeden Abschnitt mit seiner Sprache, zum Beispiel {ex}.", "Die gesprochene Sprache muss mit einem Tag wie {ex} angegeben werden.", "Ein Sprach-Tag bei jedem Sprachwechsel."],
+        "kv": [["Sprach-Tags: ja"], ["Sprach-Tag: ja"]]
+      },
+      "no": {
+        "clause": ["ohne Angabe der Sprache", "ohne Sprach-Tags", "ohne die gesprochene Sprache zu nennen"],
+        "sentence": ["Gib die Sprache nicht an.", "Setze keine Sprach-Tags.", "Keine Sprach-Tags."],
+        "kv": [["Sprach-Tags: nein"], ["Sprach-Tag: keiner"]]
+      }
+    },
     "language": {
       "explicit": {
         "clause": ["auf {lang}", "direkt auf {lang}", "auf {lang}, ohne zu übersetzen"],
@@ -240,8 +253,7 @@
         ],
         "question": [
           "Kannst du das übersetzen",
-          "Könntest du diese Aufnahme übersetzen",
-          "Was bedeutet das"
+          "Könntest du diese Aufnahme übersetzen"
         ],
         "noun": [
           "Übersetzung dieses Audios",

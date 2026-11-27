@@ -288,6 +288,33 @@
         ]
       }
     },
+    "language_tag_suffixes": {
+      "yes": [
+        "Mark the spoken language with a tag like {ex}, then at each language change.",
+        "Add a language tag at each language change.",
+        "State the spoken language, for example {ex}.",
+        "Tag the language of the audio."
+      ],
+      "no": [
+        "Do not state the language.",
+        "No language tags.",
+        "Without language tags."
+      ]
+    },
+    "translation_speaker_suffixes": {
+      "clauses": [
+        "labeling each speaker turn",
+        "with one line per speaker turn",
+        "separated by speaker",
+        "with speaker labels",
+        "with speaker diarization"
+      ],
+      "sentences": [
+        "Identify the different speakers.",
+        "Attribute every utterance to a speaker.",
+        "Who said what? Label the speakers."
+      ]
+    },
     "backchannel_suffixes": {
       "transcribed": [
         "Include backchannels, acknowledgements and disfluencies (e.g. 'mm-hmm', 'yeah', 'uh').",
@@ -672,6 +699,33 @@
           "Donne une transcription horodatée en JSON avec \"transcription_result\" et un tableau \"segments\" où chaque tour a \"segment\", \"start\", \"end\", \"duration\" et \"spk_id\"."
         ]
       }
+    },
+    "language_tag_suffixes": {
+      "yes": [
+        "Indique la langue parlée par une balise comme {ex}, puis à chaque changement de langue.",
+        "Mets une balise de langue à chaque changement de langue.",
+        "Précise la langue parlée, par exemple {ex}.",
+        "Indique la langue de l'audio."
+      ],
+      "no": [
+        "N'indique pas la langue.",
+        "Pas de balise de langue.",
+        "Ne précise pas la langue parlée."
+      ]
+    },
+    "translation_speaker_suffixes": {
+      "clauses": [
+        "en indiquant chaque tour de parole",
+        "avec une ligne par tour de parole",
+        "en le séparant par locuteur",
+        "avec les étiquettes de locuteur",
+        "avec diarisation des locuteurs"
+      ],
+      "sentences": [
+        "Distingue les différents locuteurs.",
+        "Attribue chaque énoncé à un locuteur.",
+        "Qui dit quoi ? Indique les locuteurs."
+      ]
     },
     "backchannel_suffixes": {
       "transcribed": [

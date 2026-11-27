@@ -21,6 +21,8 @@ entries of the ASR prompts (compose_asr_prompts.py), in the register of the base
 the request or a sentence after it (`EVENTS_FORMATS`).
 `numbers` (digits, words): the prompt also asks for that format of the numbers, with the
 `axes.numbers` entries, in the same way (after the events when both are asked for).
+`language_tags` (yes, no): the prompt also asks for the language tags of the audio (<fr>, at each
+language change) or for none, with the `axes.language_tags` entries, in the same way (last).
 
 Usage:
     python data/contexts/compose_ast_prompts.py --source de --target en --instruction-language fr -n 10
@@ -97,9 +99,10 @@ class AstPromptComposer:
                     raise ValueError(f"{where}: ast.{mention}: {n} entries in the register {register!r}, "
                                      f"expected {MIN_PER_REGISTER}")
 
-    def compose(self, rng, instruction_language=None, mention=None, events=False, numbers=None):
+    def compose(self, rng, instruction_language=None, mention=None, events=False, numbers=None, language_tags=None):
         """One prompt; `instruction_language` and `mention` force them; `events` asks for the [tags],
-        `numbers` (digits, words) for that format of the numbers."""
+        `numbers` (digits, words) for that format of the numbers, `language_tags` True / False for the
+        language tags of the audio / for none."""
         mention = mention or weighted(rng, self.mention)
         if mention == "implicit":          # the language of the instruction is what says the target
             if instruction_language not in (None, self.target):
@@ -117,7 +120,8 @@ class AstPromptComposer:
         text = text.replace("{tgt}", names[self.target]).replace("{src_name}", names[self.source]) \
             .replace("{src}", source)
         end = lang["question_mark"] if kind == "question" else "."
-        wanted = ([("events", "yes")] if events else []) + ([("numbers", numbers)] if numbers else [])
+        wanted = ([("events", "yes")] if events else []) + ([("numbers", numbers)] if numbers else []) \
+            + ([("language_tags", "yes" if language_tags else "no")] if language_tags is not None else [])
         if not wanted:
             return capitalize(text) + end
         # drawn after the base, so that the prompts without events stay those of before
@@ -146,6 +150,7 @@ def main():
     p.add_argument("--mention", choices=list(MENTION), help="force the language mention")
     p.add_argument("--events", action="store_true", help="also ask for the [tags] of non-speech events")
     p.add_argument("--numbers", choices=["digits", "words"], help="also ask for that format of the numbers")
+    p.add_argument("--language-tags", choices=["yes", "no"], help="also ask for the language tags / for none")
     p.add_argument("-n", type=int, default=10, help="prompts (default: %(default)s)")
     p.add_argument("--seed", type=int, default=0)
     args = p.parse_args()
@@ -155,7 +160,8 @@ def main():
     composer = AstPromptComposer(args.dir, args.source, args.target, instruction_languages=instruction, mention=mention)
     rng = random.Random(args.seed)
     for _ in range(args.n):
-        print(composer.compose(rng, args.instruction_language, args.mention, args.events, args.numbers))
+        print(composer.compose(rng, args.instruction_language, args.mention, args.events, args.numbers,
+                               {"yes": True, "no": False}.get(args.language_tags)))
 
 
 if __name__ == "__main__":

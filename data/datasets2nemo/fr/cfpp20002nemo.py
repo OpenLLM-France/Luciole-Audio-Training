@@ -53,6 +53,9 @@ from prompts_diarization import (
     choose_format,
     formats_for,
     clean_window_pieces,
+    CLEAN_FORMAT,
+    CLEAN_FORMATS,
+    language_tag_segs,
     make_diar_lean_row,
 )
 
@@ -432,7 +435,7 @@ def build_diar_rows(meeting_id: str, mix_audio: Path, units: list[dict],
                     split: str, max_turns: int | None = None,
                     format_variety: bool = True, generic_ratio: float = 0.4,
                     backchannel_versions: bool = True, backchannel_ratio: float = 0.5,
-                    mixed_variants: tuple | None = None) -> dict:
+                    mixed_variants: tuple | None = None, clean: bool = False) -> dict:
     """Build diarization rows for every variant from one shared windowing.
 
     For each (window, variant, version) a (format, prompt_style) is chosen by
@@ -488,11 +491,13 @@ def build_diar_rows(meeting_id: str, mix_audio: Path, units: list[dict],
             } for p in pieces]
             built: dict[str, NemoDatasetRow] = {}
             for variant in DIAR_VARIANTS:
-                formats = formats_for(LANGUAGE, variant)
+                formats = CLEAN_FORMATS[variant] if clean else formats_for(LANGUAGE, variant)
                 rng = random.Random(f"{meeting_id}.{i}.{variant}.{tag}")
-                fmt, prompt_style = choose_format(variant, formats, rng,
-                                                  format_variety, generic_ratio)
-                target = formats[fmt]["render"](segs, meeting_id)
+                fmt, prompt_style = (CLEAN_FORMAT, "generic") if clean else choose_format(
+                    variant, formats, rng, format_variety, generic_ratio)
+                tagged_segs, language_tags = language_tag_segs(segs, variant, fmt, LANGUAGE,
+                                                               f"{meeting_id}.{i}.{variant}.{tag}")
+                target = formats[fmt]["render"](tagged_segs, meeting_id)
                 if not target.strip():
                     continue
                 audio_turn = NemoTurn(role="User", value=str(mix_audio), turn_type="audio",
@@ -508,6 +513,8 @@ def build_diar_rows(meeting_id: str, mix_audio: Path, units: list[dict],
                 }
                 if include_bc is not None:
                     md["backchannels"] = include_bc
+                if language_tags is not None:
+                    md["language_tags"] = language_tags
                 row = NemoDatasetRow(
                     id=f"{meeting_id}.diar.{i}.{tag}",
                     dataset_name=DATASET_NAME,
@@ -599,6 +606,9 @@ def main():
     diar_group.add_argument("--diar-backchannel-ratio", type=float, default=0.5,
                             help="When a window contains backchannels, the probability of also "
                                  "emitting its backchannel-included version.")
+    diar_group.add_argument("--diar-clean", action="store_true",
+                            help="clean/ outputs: one format per variant (<S1> [0.00] text [1.20]), "
+                                 "generic prompts only, written under <diar-manifest-path default>/clean.")
     diar_group.add_argument("--diar-mixed", action=argparse.BooleanOptionalAction, default=True,
                             help="Also emit a 'mixed/' folder (one randomly-chosen variant per window).")
     diar_group.add_argument("--diar-mixed-variants", nargs="+", choices=list(DIAR_VARIANTS),
@@ -635,7 +645,7 @@ def main():
     if args.diar_manifest_path is None:
         if not data_dir:
             parser.error("--diar-manifest-path not set and DATA_FOLDER env var is missing")
-        args.diar_manifest_path = f"{data_dir}/nemo/diarization/fr/cfpp2000"
+        args.diar_manifest_path = f"{data_dir}/nemo/diarization/fr/cfpp2000" + ("/clean" if args.diar_clean else "")
 
     raw_audio_root = Path(args.raw_audio_root
                           or f"{os.environ['DATA_FOLDER']}/raw")
@@ -698,6 +708,7 @@ def main():
                 backchannel_versions=args.diar_backchannel_versions,
                 backchannel_ratio=args.diar_backchannel_ratio,
                 mixed_variants=tuple(args.diar_mixed_variants) if args.diar_mixed else None,
+                clean=args.diar_clean,
             )
             for variant, rows in per_variant.items():
                 if not rows:

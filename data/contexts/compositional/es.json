@@ -9,6 +9,7 @@
   "language_names": {"fr": "francés", "en": "inglés", "ar": "árabe", "de": "alemán", "nl": "neerlandés",
                      "es": "español", "it": "italiano", "pt": "portugués"},
   "examples": {
+    "language_tags": ["<fr>", "<en>", "<de>", "<es>", "<it>", "<pt>", "<nl>", "<ar>"],
     "events": ["[laughter]", "[applause]", "[music]", "[noise]", "[cough]", "[breath]", "[inaudible]", "[beep]", "[silence]"]
   },
   "bases": {
@@ -63,6 +64,18 @@
     ]
   },
   "axes": {
+    "language_tags": {
+      "yes": {
+        "clause": ["indicando el idioma hablado con una etiqueta como {ex}", "precisando el idioma del audio", "poniendo delante de cada fragmento su idioma", "añadiendo el idioma", "con una etiqueta de idioma en cada cambio de idioma"],
+        "sentence": ["Indica el idioma hablado con una etiqueta como {ex}.", "Pon el idioma del audio.", "Indica el idioma hablado.", "Pon delante de cada fragmento su idioma, por ejemplo {ex}.", "El idioma hablado debe indicarse con una etiqueta como {ex}.", "Una etiqueta de idioma en cada cambio de idioma."],
+        "kv": [["Etiquetas de idioma: sí"], ["Etiqueta de idioma: sí"]]
+      },
+      "no": {
+        "clause": ["sin indicar el idioma", "sin etiqueta de idioma", "sin precisar el idioma hablado"],
+        "sentence": ["No indiques el idioma.", "No pongas etiquetas de idioma.", "Sin etiqueta de idioma."],
+        "kv": [["Etiquetas de idioma: no"], ["Etiqueta de idioma: ninguna"]]
+      }
+    },
     "language": {
       "explicit": {
         "clause": ["en {lang}", "directamente en {lang}", "en {lang}, sin traducir"],
@@ -230,8 +243,7 @@
         ],
         "question": [
           "¿Puedes traducir esto",
-          "¿Podrías traducir esta grabación",
-          "¿Qué significa esto"
+          "¿Podrías traducir esta grabación"
         ],
         "noun": [
           "Traducción de este audio",

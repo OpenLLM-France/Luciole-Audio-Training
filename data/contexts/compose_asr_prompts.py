@@ -8,14 +8,18 @@ A prompt is a transcription request (a base) that states each requested constrai
   disfluencies  keep (yes) or drop (no) the hesitations (euh, hmm)
   numbers       numbers in digits (digits) or in words (words: also what an unset numbers means to
                 clean_asr.py's data)
+  language_tags the spoken language as a tag before the text (yes: "<fr> Bonjour <en> Hello", a tag at
+                each language change) or no tags (no); it is the language of the audio, not of the text
 An unset constraint is not mentioned: the base alone is a plain transcription request.
 
 There is one file per instruction language, for audio of any language: the instruction language
 is drawn per prompt (`instruction_languages`): the audio's but for `foreign_fraction` of the
 prompts, shared equally between each of the `favored_languages` and the group of all the other
-files (fr audio: en 1/2, others 1/2; it audio: en, fr, others 1/3 each). When it is the audio's, the language is mentioned
-as `language_mention` says (mostly not); when it is another one, it is always mentioned, as the
-audio language (explicit, from the file's `language_names`) or as the source language.
+files (fr audio: en 1/2, others 1/2; it audio: en, fr, others 1/3 each). The language is mentioned
+as `language_mention` says in the audio's language (mostly not), as `foreign_language_mention` says
+in another one (half of the time): a prompt that names no language asks for the language of the
+audio, even in another language (only a translation prompt without a target means the language of
+the instruction, and it always says "translate").
 
 The constraints come in random order, in one of these formats (`formats`):
   fused      Transcris l'audio en minuscules et sans ponctuation, sans les hésitations comme « euh ».
@@ -52,12 +56,14 @@ import itertools
 import json
 import os
 import random
+import re
 
 
 AXES = {"language": ("explicit", "source"), "nocasepunc": ("yes", "no", "lowercase"), "events": ("yes", "no"),
-        "disfluencies": ("yes", "no"), "numbers": ("digits", "words")}
+        "disfluencies": ("yes", "no"), "numbers": ("digits", "words"), "language_tags": ("yes", "no")}
 FORMATS = {"fused": 0.3, "sentences": 0.25, "lines": 0.15, "bullets": 0.15, "kv": 0.15}
 LANGUAGE_MENTION = {"none": 0.8, "explicit": 0.1, "source": 0.1}
+FOREIGN_LANGUAGE_MENTION = {"none": 0.5, "explicit": 0.25, "source": 0.25}   # instruction not in the audio's language
 FORMS = ("clause", "sentence", "kv")
 MIN_PER_REGISTER = 2       # in a list with tu / vous entries, at least this many of each
 # the base kinds each format can start with: a question cannot end in a colon
@@ -65,6 +71,8 @@ BASE_KINDS = {"fused": ("imperative", "question", "noun"), "sentences": ("impera
               "lines": ("imperative", "question", "noun"), "bullets": ("imperative", "noun"),
               "kv": ("imperative", "noun")}
 DEFAULT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "compositional")
+PROMPT_LANGS = sorted(f[:-5] for f in os.listdir(DEFAULT_DIR) if f.endswith(".json"))
+PARSE_PUNCT = ".,;:?!¿¡،؟؛"   # separators between the constraints, for PromptParser
 
 
 def weighted(rng, weights):
@@ -106,9 +114,10 @@ class PromptComposer:
     disfluencies (clean_asr.py takes them from the `hesitations` of conf/rules.yaml)."""
 
     def __init__(self, directory, audio_language, hesitations, foreign_fraction=0.05, favored_languages=("fr", "en"),
-                 instruction_languages=None, language_mention=None, formats=None):
+                 instruction_languages=None, language_mention=None, foreign_language_mention=None, formats=None):
         """instruction_languages: {language: weight}, instead of the weights of foreign_fraction and
-        favored_languages."""
+        favored_languages. language_mention / foreign_language_mention: {none, explicit, source: weight}
+        of a prompt in the audio's language / in another one."""
         self.audio_language = audio_language
         self.hesitations = list(hesitations)
         if not self.hesitations:
@@ -116,11 +125,13 @@ class PromptComposer:
         self.instruction_languages = instruction_languages or self.weights(directory, audio_language, foreign_fraction,
                                                                            favored_languages)
         self.language_mention = language_mention or LANGUAGE_MENTION
+        self.foreign_language_mention = foreign_language_mention or FOREIGN_LANGUAGE_MENTION
         self.formats = formats or FORMATS
         if set(self.formats) - set(FORMATS):
             raise ValueError(f"unknown formats {sorted(set(self.formats) - set(FORMATS))}, expected {list(FORMATS)}")
-        if set(self.language_mention) - {"none", *AXES["language"]}:
-            raise ValueError(f"language_mention: {sorted(self.language_mention)}, expected none, explicit, source")
+        for mention in (self.language_mention, self.foreign_language_mention):
+            if set(mention) - {"none", *AXES["language"]}:
+                raise ValueError(f"language mention: {sorted(mention)}, expected none, explicit, source")
         self.files = {}
         for name in self.instruction_languages:
             path = os.path.join(directory, f"{name}.json")
@@ -174,21 +185,20 @@ class PromptComposer:
             raise ValueError(f"{where}: quotes must be a template with {{}}, like \"« {{}} »\"")
 
     def compose(self, rng, nocasepunc=None, events=None, disfluencies=None, fmt=None, instruction_language=None,
-                mention=None, numbers=None):
+                mention=None, numbers=None, language_tags=None):
         """A prompt asking for the given constraints: nocasepunc True (lowercase, no punctuation),
         False (case and punctuation), "lowercase" (lowercase, with punctuation) or None (not mentioned); events / disfluencies True (keep),
-        False (drop) or None; numbers "digits", "words" or None. `fmt`, `instruction_language` and `mention`
+        False (drop) or None; numbers "digits", "words" or None; language_tags True (language tags),
+        False (no tags) or None. `fmt`, `instruction_language` and `mention`
         (none, explicit, source) force a format, an instruction language or the language mention."""
         name = instruction_language or weighted(rng, self.instruction_languages)
         lang = self.files[name]
-        if name != self.audio_language:
-            if mention == "none":
-                raise ValueError(f"instructions in {name} for {self.audio_language} audio must mention the language")
-            mention = mention or rng.choice(AXES["language"])
-        mention = mention or weighted(rng, self.language_mention)
+        mention = mention or weighted(rng, self.language_mention if name == self.audio_language
+                                      else self.foreign_language_mention)
         wanted = [(axis, value if isinstance(value, str) else "yes" if value else "no")
                   for axis, value in (("nocasepunc", nocasepunc), ("events", events),
-                                      ("disfluencies", disfluencies), ("numbers", numbers)) if value is not None]
+                                      ("disfluencies", disfluencies), ("numbers", numbers),
+                                      ("language_tags", language_tags)) if value is not None]
         if mention != "none":
             wanted.append(("language", mention))
         rng.shuffle(wanted)
@@ -234,6 +244,103 @@ class PromptComposer:
         return "\n".join([head] + lines)
 
 
+class PromptParser:
+    """Parses a prompt of PromptComposer back (the inverse of compose): (instruction language, {axis: value})."""
+
+    def __init__(self, audio, hesitations):
+        self.audio = audio
+        self.files = {l: json.load(open(os.path.join(DEFAULT_DIR, f"{l}.json"), encoding="utf-8")) for l in PROMPT_LANGS}
+        self.grammars = {l: self._grammar(l, hesitations) for l in PROMPT_LANGS}
+
+    @staticmethod
+    def _variants(entry):
+        return list(entry.values()) if isinstance(entry, dict) else [entry]
+
+    def _grammar(self, name, hesitations):
+        lang = self.files[name]
+        conj = "|".join(re.escape(lang[w]) for w in ("and", "or"))
+        comma = re.escape(lang.get("comma", ","))
+
+        def item_list(items):
+            item = "(?:" + "|".join(re.escape(i) for i in sorted(items, key=len, reverse=True)) + ")"
+            return f"{item}(?:(?:{comma}|,)?\\s*(?:(?:{conj})\\s*)?{item})*"
+
+        names = "(?:" + "|".join(re.escape(n) for n in sorted(lang["language_names"].values(), key=len,
+                                                                 reverse=True)) + ")"
+
+        def pattern(text, axis=None):
+            parts = re.split(r"(\{ex\}|\{lang\})", text)
+            out = []
+            for p in parts:
+                if p == "{lang}":
+                    out.append(names)
+                elif p == "{ex}":
+                    pool = [lang["quotes"].format(h) for h in hesitations] if axis == "disfluencies" \
+                        else lang["examples"].get(axis, [])
+                    out.append(item_list(pool))
+                else:
+                    out.append(re.escape(p))
+            return re.compile("".join(out), re.IGNORECASE)
+
+        bases = [pattern(v) for kind in lang["bases"].values() for e in kind for v in self._variants(e)]
+        phrases = []
+        for axis, values in lang["axes"].items():
+            if axis not in AXES:
+                continue
+            for value, forms in values.items():
+                for form in ("clause", "sentence"):
+                    phrases += [(pattern(v, axis), axis, value) for e in forms[form] for v in self._variants(e)]
+                phrases += [(pattern("\n".join(lines), axis), axis, value) for lines in forms["kv"]]
+        sep = re.compile(rf"\s+|[{re.escape(PARSE_PUNCT)}{comma}]|(?:{conj})(?=\s|\S)|^[-*] |(?<=\n)[-*] |\d+\. ",
+                         re.MULTILINE)
+        return bases, phrases, sep
+
+    def parse(self, prompt):
+        """(language, {axis: value}) or None. The audio language is tried first."""
+        for name in [self.audio] + [l for l in PROMPT_LANGS if l != self.audio]:
+            found = self._parse(name, prompt)
+            if found is not None:
+                return name, found
+        return None
+
+    def _parse(self, name, prompt):
+        bases, phrases, sep = self.grammars[name]
+        text = prompt.strip()
+        starts = sorted({m.end() for b in bases if (m := b.match(text))}, reverse=True)
+        for start in starts:
+            found = self._rest(text, start, phrases, sep, {}, set())
+            if found is not None:
+                return found
+        return None
+
+    def _rest(self, text, pos, phrases, sep, found, dead):
+        """Depth-first: separators and constraint phrases up to the end, each axis one value."""
+        if pos == len(text):
+            return dict(found)
+        if pos in dead:
+            return None
+        ends = []
+        for pat, axis, value in phrases:
+            m = pat.match(text, pos)
+            if m and m.end() > pos and found.get(axis, value) == value:
+                ends.append((m.end(), axis, value))
+        for end, axis, value in sorted(ends, reverse=True):
+            had = axis in found
+            found[axis] = value
+            r = self._rest(text, end, phrases, sep, found, dead)
+            if not had:
+                del found[axis]
+            if r is not None:
+                return r
+        m = sep.match(text, pos)
+        if m and m.end() > pos:
+            r = self._rest(text, m.end(), phrases, sep, found, dead)
+            if r is not None:
+                return r
+        dead.add(pos)
+        return None
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--dir", default=DEFAULT_DIR, help="directory of the instruction files (default: %(default)s)")
@@ -241,7 +348,7 @@ def main():
     p.add_argument("--hesitations", nargs="+", default=["euh", "hmm"],
                    help="hesitations of the audio language, the examples of the disfluencies (default: %(default)s)")
     p.add_argument("--instruction-language", default=None,
-                   help="language of the instructions (default: the audio's); another one always mentions the language")
+                   help="language of the instructions (default: the audio's)")
     p.add_argument("--mention", choices=["none", "explicit", "source"], help="force the language mention")
     p.add_argument("--nocasepunc", choices=["yes", "no", "lowercase"],
                    help="ask for lowercase without punctuation (yes), with case and punctuation (no) "
@@ -249,6 +356,8 @@ def main():
     p.add_argument("--events", choices=["yes", "no"], help="ask to keep (yes) or drop (no) the [tags]")
     p.add_argument("--disfluencies", choices=["yes", "no"], help="ask to keep (yes) or drop (no) the hesitations")
     p.add_argument("--numbers", choices=AXES["numbers"], help="ask for numbers in digits or in words")
+    p.add_argument("--language-tags", choices=["yes", "no"],
+                   help="ask for the language tags (<fr>) before the text (yes) or for none (no)")
     p.add_argument("--all", action="store_true", help="every combination of the constraints")
     p.add_argument("--format", choices=list(FORMATS), help="only this format")
     p.add_argument("-n", type=int, default=5, help="prompts per combination")
@@ -267,7 +376,7 @@ def main():
         print(f"### nocasepunc={nocasepunc} events={events} disfluencies={disfluencies}")
         for _ in range(args.n):
             print(composer.compose(rng, nocasepunc, events, disfluencies, args.format, mention=args.mention,
-                                   numbers=args.numbers))
+                                   numbers=args.numbers, language_tags=yes_no[args.language_tags]))
             print("--")
 
 

@@ -10,6 +10,7 @@
   "language_names": {"fr": "français", "en": "anglais", "ar": "arabe", "de": "allemand", "nl": "néerlandais",
                      "es": "espagnol", "it": "italien", "pt": "portugais"},
   "examples": {
+    "language_tags": ["<fr>", "<en>", "<de>", "<es>", "<it>", "<pt>", "<nl>", "<ar>"],
     "events": ["[laughter]", "[applause]", "[music]", "[noise]", "[cough]", "[breath]", "[inaudible]", "[beep]", "[silence]"]
   },
   "bases": {
@@ -64,6 +65,29 @@
     ]
   },
   "axes": {
+    "language_tags": {
+      "yes": {
+        "clause": [
+          "en indiquant la langue parlée par une balise comme {ex}",
+          "en précisant la langue de l'audio", 
+          "en précédant chaque passage de sa langue", 
+          "en ajoutant la langue", 
+          "avec une balise de langue à chaque changement de langue"],
+        "sentence": [
+          {"tu": "Indique la langue parlée par une balise comme {ex}."}, 
+          {"tu": "Ajoute la langue de l'audio."}, 
+          {"vous": "Indiquez la langue parlée."}, 
+          {"vous": "Précédez chaque passage de sa langue, par exemple {ex}."}, 
+          "La langue parlée doit être indiquée par une balise comme {ex}.", 
+          "Une balise de langue à chaque changement de langue."],
+        "kv": [["Balises de langue : oui"], ["Balise de langue : oui"]]
+      },
+      "no": {
+        "clause": ["sans indiquer la langue", "sans balise de langue", "sans préciser la langue parlée"],
+        "sentence": [{"tu": "N'indique pas la langue."}, {"tu": "Ne mets pas de balise de langue."}, {"vous": "N'indiquez pas la langue."}, {"vous": "Ne mettez pas de balise de langue."}, "Pas de balise de langue."],
+        "kv": [["Balises de langue : non"], ["Balise de langue : aucune"]]
+      }
+    },
     "language": {
       "explicit": {
         "clause": ["en {lang}", "directement en {lang}", "en {lang}, sans traduire"],
@@ -379,9 +403,7 @@
           {"tu": "Peux-tu traduire cet audio"},
           {"tu": "Tu peux me traduire ça"},
           {"vous": "Pouvez-vous traduire cet enregistrement"},
-          {"vous": "Pourriez-vous traduire ce passage"},
-          "Ça veut dire quoi",
-          "Qu'est-ce que ça veut dire"
+          {"vous": "Pourriez-vous traduire ce passage"}
         ],
         "noun": [
           "Traduction de cet audio",

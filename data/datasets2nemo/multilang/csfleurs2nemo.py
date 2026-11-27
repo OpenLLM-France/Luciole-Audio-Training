@@ -17,8 +17,7 @@ custom_metadata.marked_text). The other subsets have no marker. ’ is written '
 Each line gets an ASR prompt before the audio, composed by data/contexts/compose_asr_prompts.py for
 the matrix language, with no constraint (the text is cased and punctuated, as asked by default).
 The prompt never names one language, the audio has two: it does not mention the language
-(LANGUAGE_MENTION) or asks for the source language; a prompt in another language than the matrix
-one always asks for the source language.
+(LANGUAGE_MENTION) or asks for the source language, whatever the instruction language.
 
 The raw data (licence CC-BY-NC-4.0) is downloaded whole beforehand:
     hf download byan/cs-fleurs --repo-type dataset --local-dir $DATA_FOLDER/raw/transcript/multilang/CS-FLEURS
@@ -49,7 +48,7 @@ logger = logging.getLogger(__name__)
 LANGS = {"fra": "fr", "eng": "en", "deu": "de", "spa": "es", "ita": "it", "por": "pt", "nld": "nl", "ara": "ar"}
 # subset directory in the repo -> output file name
 SUBSETS = {"xtts/train": "train", "xtts/test1": "test_xtts1", "xtts/test2": "test_xtts2", "read/test": "test_read"}
-# language mention of a prompt in the matrix language: never explicit (the audio has two languages)
+# language mention of a prompt: never explicit (the audio has two languages)
 LANGUAGE_MENTION = {"none": 0.8, "source": 0.2}
 
 
@@ -77,12 +76,12 @@ class Prompts:
     def compose(self, rng, lang):
         if lang not in self.composers:
             hesitations = list(language_rules(lang).get("disfluencies", {}).get("hesitations") or {})
-            self.composers[lang] = PromptComposer(DEFAULT_DIR, lang, hesitations, language_mention=LANGUAGE_MENTION)
+            self.composers[lang] = PromptComposer(DEFAULT_DIR, lang, hesitations, language_mention=LANGUAGE_MENTION,
+                                                  foreign_language_mention=LANGUAGE_MENTION)
         composer = self.composers[lang]
         weights = composer.instruction_languages
         instruction = rng.choices(list(weights), weights=list(weights.values()))[0]
-        mention = "source" if instruction != lang else None
-        return composer.compose(rng, instruction_language=instruction, mention=mention)
+        return composer.compose(rng, instruction_language=instruction)
 
 
 def convert(raw, output_dir, check_audio=True, seed=0):

@@ -9,6 +9,7 @@
   "language_names": {"fr": "Frans", "en": "Engels", "ar": "Arabisch", "de": "Duits", "nl": "Nederlands",
                      "es": "Spaans", "it": "Italiaans", "pt": "Portugees"},
   "examples": {
+    "language_tags": ["<fr>", "<en>", "<de>", "<es>", "<it>", "<pt>", "<nl>", "<ar>"],
     "events": ["[laughter]", "[applause]", "[music]", "[noise]", "[cough]", "[breath]", "[inaudible]", "[beep]", "[silence]"]
   },
   "bases": {
@@ -62,6 +63,18 @@
     ]
   },
   "axes": {
+    "language_tags": {
+      "yes": {
+        "clause": ["met de gesproken taal als tag zoals {ex}", "met vermelding van de taal van de audio", "waarbij elk fragment met zijn taal begint", "met de taal erbij", "met een taaltag bij elke taalwissel"],
+        "sentence": ["Geef de gesproken taal aan met een tag zoals {ex}.", "Zet de taal van de audio erbij.", "Vermeld de gesproken taal.", "Begin elk fragment met zijn taal, bijvoorbeeld {ex}.", "De gesproken taal moet worden aangegeven met een tag zoals {ex}.", "Een taaltag bij elke taalwissel."],
+        "kv": [["Taaltags: ja"], ["Taaltag: ja"]]
+      },
+      "no": {
+        "clause": ["zonder de taal te vermelden", "zonder taaltag", "zonder de gesproken taal aan te geven"],
+        "sentence": ["Vermeld de taal niet.", "Zet geen taaltags.", "Geen taaltag."],
+        "kv": [["Taaltags: nee"], ["Taaltag: geen"]]
+      }
+    },
     "language": {
       "explicit": {
         "clause": ["in het {lang}", "direct in het {lang}", "in het {lang}, zonder te vertalen"],
@@ -226,8 +239,7 @@
         ],
         "question": [
           "Kun je dit vertalen",
-          "Zou je deze opname kunnen vertalen",
-          "Wat betekent dit"
+          "Zou je deze opname kunnen vertalen"
         ],
         "noun": [
           "Vertaling van deze audio",

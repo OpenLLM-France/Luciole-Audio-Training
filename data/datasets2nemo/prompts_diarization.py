@@ -50,6 +50,15 @@ DEFAULT_LANGUAGE = "en"
 # the prompt wording is reproducible run-to-run; change it to reshuffle all prompts.
 PROMPT_SEED = 42
 
+# Share of the rows of a variant with text ('asr', 'timestamps_asr'), JSON excepted, with the
+# language tag of the audio before the first text and at each language change, even mid-turn
+# ("Speaker 1: <fr> bonjour, on parle de <en> machine learning"), the prompt asking for it (see
+# `language_tag_segs`). The tag is the language spoken, not the one of the text. NO_LANGUAGE_TAGS_RATIO
+# of the other rows with text get a prompt asking for no tags.
+LANGUAGE_TAGS_RATIO = 0.25
+NO_LANGUAGE_TAGS_RATIO = 0.1
+LANGUAGE_TAG_EXAMPLES = ("fr", "en", "de", "es", "it", "pt", "nl", "ar")
+
 # Each diarization variant can be rendered in several output formats. A row picks
 # one format, renders its target in that format, and is paired with a prompt drawn
 # from that same format's prompt list (in the row's language) — so the prompt
@@ -300,6 +309,29 @@ _DIAR_FORMATS = {
 # First key of each variant is its default format (used by generic prompts).
 DIAR_DEFAULT_FORMAT = {v: next(iter(fmts)) for v, fmts in _DIAR_FORMATS.items()}
 
+
+# clean/ outputs: one format per variant, always with a generic (no-format) prompt. The language tag
+# ("<fr> ", see `language_tag_segs`) is part of the text, so it follows the speaker and start time:
+#   timestamps_asr  <S1> [0.00] <fr> Je dis un truc [1.20]
+#   asr             <S1> <fr> Je dis un truc
+#   timestamps      <S1> [0.00] [1.20]
+CLEAN_FORMAT = "clean"
+
+def _r_clean_asr(segs, meeting):
+    return "\n".join(f"<S{s['n']}> {s['text']}" for s in segs if s["text"])
+
+def _r_clean_ts(segs, meeting):
+    return "\n".join(f"<S{s['n']}> [{s['s']:.2f}] [{s['e']:.2f}]" for s in segs)
+
+def _r_clean_tsa(segs, meeting):
+    return "\n".join(f"<S{s['n']}> [{s['s']:.2f}] {s['text']} [{s['e']:.2f}]" for s in segs if s["text"])
+
+CLEAN_FORMATS = {
+    "asr": {CLEAN_FORMAT: {"render": _r_clean_asr}},
+    "timestamps": {CLEAN_FORMAT: {"render": _r_clean_ts}},
+    "timestamps_asr": {CLEAN_FORMAT: {"render": _r_clean_tsa}},
+}
+
 # JSON is a structured, schema-heavy format; keep it a small slice of all rows.
 JSON_FORMAT_RATIO = 0.05
 
@@ -399,6 +431,11 @@ def _validate_prompts():
         assert isinstance(suffixes, dict), f"{lang!r} backchannel_suffixes must be a dict"
         for key in ("transcribed", "timestamps"):
             assert suffixes.get(key), f"{lang!r} missing {key!r} backchannel suffixes"
+        tag_suffixes = block.get("language_tag_suffixes", {})
+        assert isinstance(tag_suffixes, dict), f"{lang!r} language_tag_suffixes must be a dict (yes, no)"
+    for key in ("yes", "no"):
+        assert base.get("language_tag_suffixes", {}).get(key), \
+            f"{DEFAULT_LANGUAGE!r} missing {key!r} language_tag_suffixes"
 
     # Each language's EXTRA formats must have prompts in that same language (they
     # have no English fallback, being language-native), and must not shadow a base
@@ -427,6 +464,43 @@ def _prompts_for(language, variant, fmt, style):
     if not prompts and language != DEFAULT_LANGUAGE:
         return _prompts_for(DEFAULT_LANGUAGE, variant, fmt, style)
     return prompts
+
+
+def _language_tag_suffixes_for(language, tags):
+    """Prompt suffixes asking for the language tags (tags True, {ex}: tag examples) or for none (False),
+    in `language` or the default."""
+    key = "yes" if tags else "no"
+    block = _DIAR_PROMPTS.get(language) or _DIAR_PROMPTS[DEFAULT_LANGUAGE]
+    return block.get("language_tag_suffixes", {}).get(key) or _DIAR_PROMPTS[DEFAULT_LANGUAGE]["language_tag_suffixes"][key]
+
+
+def language_tag_segs(segs, variant, fmt, language, key, ratio=LANGUAGE_TAGS_RATIO,
+                      no_ratio=NO_LANGUAGE_TAGS_RATIO):
+    """(segs, tagged): for `ratio` of the rows of a variant with text (not JSON), drawn from `key`
+    (the row's rng key), the segs with a "<lang>" tag before the first text and wherever the
+    language changes from the previous text, in time order, and tagged True; else the segs
+    unchanged, and tagged False (`no_ratio` of them: the prompt asks for no tags) or None.
+    A seg's language is `language` (the row's), its "lang" if set, or per piece of text when it has
+    "spans" ([{"lang", "text"}], their texts joining to its text): a switch inside a turn then puts
+    the tag mid-turn. A monolingual row has a single tag, before its first text.
+    The converters render the target from these segs and store `tagged` as
+    custom_metadata.language_tags, for make_diar_lean_row to ask for the tags in the prompt."""
+    if variant == "timestamps" or fmt == "json":
+        return segs, None
+    rng = random.Random(f"{key}.language_tags")
+    if rng.random() >= ratio:
+        return segs, (False if rng.random() < no_ratio else None)
+    out, prev = [], None
+    for seg in segs:
+        if not seg["text"]:
+            out.append(seg)
+            continue
+        words = []
+        for span in seg.get("spans") or [{"lang": seg.get("lang", language), "text": seg["text"]}]:
+            words.append(span["text"] if span["lang"] == prev else f"<{span['lang']}> {span['text']}")
+            prev = span["lang"]
+        out.append({**seg, "text": " ".join(words)})
+    return out, True
 
 
 def _backchannel_suffixes_for(language, variant):
@@ -577,6 +651,10 @@ def make_diar_lean_row(r: NemoDatasetRow, cross_lingual_ratio: float = 0.0) -> N
         prompt = rng.choice(prompts)
         if md.get("backchannels"):
             prompt = prompt + " " + rng.choice(_backchannel_suffixes_for(prompt_language, variant))
+        if md.get("language_tags") is not None:
+            examples = ", ".join(f"<{lang}>" for lang in rng.sample(LANGUAGE_TAG_EXAMPLES, rng.randint(1, 2)))
+            suffix = rng.choice(_language_tag_suffixes_for(prompt_language, md["language_tags"]))
+            prompt = prompt + " " + suffix.replace("{ex}", examples)
         turns = [NemoTurn(role="User", value=prompt, turn_type="text")] + turns
     return NemoDatasetRow(
         id=r.id, dataset_name=r.dataset_name,
