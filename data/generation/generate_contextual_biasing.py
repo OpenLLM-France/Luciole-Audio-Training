@@ -140,6 +140,9 @@ from pathlib import Path
 
 from respell import RespellEngine, match_leading_case
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "contexts"))
+from prompt_casing import asks_lowercase  # noqa: E402
+
 # A "word" is a run of unicode letters, keeping internal hyphens so hyphenated compounds
 # stay whole ("mother-in-law", "Anglo-saxons"). Apostrophes still split off clitics
 # ("l'", "d'", "qu'").
@@ -1536,6 +1539,10 @@ def _run_segment(
                 if result is None:
                     continue
                 surfaces, positives, distractors, new_text, used_spellings = result
+                # A prompt that asks for lowercase wins over the list: a casing variant ("LIONEL") or a
+                # cased phrase respelling ("dain Handy") stays in the list, the reference is lowercased.
+                if new_text != text and asks_lowercase(instruction):
+                    new_text = new_text.lower()
                 rec = copy.deepcopy(record)
                 if variant_index > 0 and rec.get("id") is not None:
                     rec["id"] = f"{rec['id']}{args.pair_suffix}"
