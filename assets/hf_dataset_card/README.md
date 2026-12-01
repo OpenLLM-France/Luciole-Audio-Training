@@ -23,6 +23,8 @@ tags:
 
 # Luciole Audio Training Dataset
 
+![luciole_logo.png](https://cdn-uploads.huggingface.co/production/uploads/62cd40e0299c0c2e0e4261a4/v6U1kRv08tub0-WJslLKq.png)
+
 - [Dataset description](#dataset-description)
   - [Dataset structure](#dataset-structure)
   - [Data fields](#data-fields)
