@@ -43,7 +43,8 @@ templates (data/contexts/<LAN>_asr_contexts.json) and, for a prompt of at most 3
 short bases of data/contexts/compositional/<LAN>.json, which gives an exact language, and only
 falls back to fastText biased toward the corpus-majority language via an empirical prior:
 the per-prompt label is the argmax of p(lang|text) * prior[lang] (see --lang-prior /
---no-lang-prior and --lang-prior-strength).
+--no-lang-prior and --lang-prior-strength). A key-value instruction (first line `Task:`,
+data/contexts/kv.json) gets its list as a last `Keywords: a, b` line instead.
 
 Examples whose transcription carries an anonymisation marker (e.g. PFC "Npers") are dropped by
 default (--discard-anonymized, patterns in data/contexts/anonymization_patterns.json), and ordinary
@@ -141,6 +142,7 @@ from pathlib import Path
 from respell import RespellEngine, match_leading_case
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "contexts"))
+from kv_prompts import KEYWORDS as KV_KEYWORDS, KV, is_kv  # noqa: E402
 from prompt_casing import asks_lowercase  # noqa: E402
 
 # A "word" is a run of unicode letters, keeping internal hyphens so hyphenated compounds
@@ -1513,7 +1515,8 @@ def _run_segment(
 
             present_keys = present_pool_keys(text, pool_by_key, phrase_by_len)
             instruction = record["conversations"][instr_idx]["value"]
-            lang = prompt_lang.detect(instruction) if prompt_lang is not None else args.lang
+            kv = is_kv(instruction)
+            lang = KV if kv else prompt_lang.detect(instruction) if prompt_lang is not None else args.lang
             if len(stats.lang_prompts[lang]) < 2000:
                 stats.lang_prompts[lang].add(" ".join(instruction.split()))
 
@@ -1550,9 +1553,10 @@ def _run_segment(
                 # no hotword was respelled (otherwise the cleaned text would be computed and dropped).
                 if new_text != original_text:
                     set_transcription(rec, new_text)
-                template = pick_template(lang, templates, rng, args.english_keyword_prob)
+                template = KV_KEYWORDS if kv else pick_template(lang, templates, rng, args.english_keyword_prob)
                 prompt = format_hotword_prompt(surfaces, template, args.hotword_separator)
-                rec["conversations"][instr_idx]["value"] = f"{instruction.rstrip()}{args.instruction_separator}{prompt}"
+                separator = "\n" if kv else args.instruction_separator
+                rec["conversations"][instr_idx]["value"] = f"{instruction.rstrip()}{separator}{prompt}"
 
                 out.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 stats.n_augmented += 1

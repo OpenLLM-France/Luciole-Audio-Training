@@ -7,7 +7,14 @@ A prompt names the languages as its `mention` says, drawn per prompt (`MENTION`)
                  so these prompts are always written in the target language)
 
 The instruction language is drawn per prompt among the source and target languages, with a small
-share for French and English, then for the other files (`instruction_weights`).
+share for French and English, then for the other files (`instruction_weights`), and the key-value
+prompts for `kv_fraction` of them (rules in kv.json, kv_prompts.py): `Task: translate` first, then in
+random order `Language: <target>`, `Source language: <source>` (source_target mention; never
+implicit) and the lines of the events, numbers and language tags:
+  Task: translate
+  Source language: <de>
+  Language: <en>
+  Digits: yes
 
 The `ast` section of an instruction file has:
   bases         {mention: {kind: [entries]}}, kinds: imperative, question, noun; an entry is a string
@@ -34,7 +41,9 @@ import json
 import os
 import random
 
+import kv_prompts
 from compose_asr_prompts import DEFAULT_DIR, MIN_PER_REGISTER, capitalize, in_register, join_in, weighted
+from kv_prompts import FRACTION as KV_FRACTION, KV, with_kv
 
 
 MENTION = {"target": 0.55, "source_target": 0.30, "implicit": 0.15}
@@ -60,13 +69,16 @@ def instruction_weights(directory, source, target):
 class AstPromptComposer:
     """Prompts for the pair `source` -> `target`; `compose` gives one prompt."""
 
-    def __init__(self, directory, source, target, instruction_languages=None, mention=None):
+    def __init__(self, directory, source, target, instruction_languages=None, mention=None, kv_fraction=KV_FRACTION):
+        """instruction_languages: {language: weight} (`kv` among them for key-value prompts), instead of
+        instruction_weights and kv_fraction."""
         self.source, self.target = source, target
-        self.instruction_languages = instruction_languages or instruction_weights(directory, source, target)
+        self.instruction_languages = instruction_languages or with_kv(instruction_weights(directory, source, target),
+                                                                      kv_fraction)
         self.mention = mention or MENTION
         if set(self.mention) - set(MENTION):
             raise ValueError(f"mention: {sorted(self.mention)}, expected {list(MENTION)}")
-        names = set(self.instruction_languages) | ({target} if self.mention.get("implicit") else set())
+        names = set(self.instruction_languages) - {KV} | ({target} if self.mention.get("implicit") else set())
         self.files = {}
         for name in names:
             path = os.path.join(directory, f"{name}.json")
@@ -103,13 +115,24 @@ class AstPromptComposer:
         """One prompt; `instruction_language` and `mention` force them; `events` asks for the [tags],
         `numbers` (digits, words) for that format of the numbers, `language_tags` True / False for the
         language tags of the audio / for none."""
+        name = instruction_language
+        if name is None and mention != "implicit":
+            name = weighted(rng, self.instruction_languages)
+        wanted = ([("events", "yes")] if events else []) + ([("numbers", numbers)] if numbers else []) \
+            + ([("language_tags", "yes" if language_tags else "no")] if language_tags is not None else [])
+        if name == KV:
+            named = {m: w for m, w in self.mention.items() if m != "implicit"}
+            mention = mention or (weighted(rng, named) if named else "target")
+            if mention == "implicit":
+                raise ValueError("a key-value prompt always names the target")
+            fields = [("Language", f"<{self.target}>")] \
+                + ([("Source language", f"<{self.source}>")] if mention == "source_target" else [])
+            return kv_prompts.compose(rng, "translate", fields + kv_prompts.fields_of(wanted))
         mention = mention or weighted(rng, self.mention)
         if mention == "implicit":          # the language of the instruction is what says the target
             if instruction_language not in (None, self.target):
                 raise ValueError(f"an implicit prompt is written in the target language, not {instruction_language}")
             name = self.target
-        else:
-            name = instruction_language or weighted(rng, self.instruction_languages)
         lang = self.files[name]
         bases = lang["ast"]["bases"][mention]
         kind, base = rng.choice([(kind, entry) for kind in KINDS for entry in bases.get(kind, [])])
@@ -120,8 +143,6 @@ class AstPromptComposer:
         text = text.replace("{tgt}", names[self.target]).replace("{src_name}", names[self.source]) \
             .replace("{src}", source)
         end = lang["question_mark"] if kind == "question" else "."
-        wanted = ([("events", "yes")] if events else []) + ([("numbers", numbers)] if numbers else []) \
-            + ([("language_tags", "yes" if language_tags else "no")] if language_tags is not None else [])
         if not wanted:
             return capitalize(text) + end
         # drawn after the base, so that the prompts without events stay those of before
@@ -146,7 +167,7 @@ def main():
     p.add_argument("--dir", default=DEFAULT_DIR, help="directory of the instruction files (default: %(default)s)")
     p.add_argument("--source", default="de", help="language of the audio (default: %(default)s)")
     p.add_argument("--target", default="en", help="language of the translation (default: %(default)s)")
-    p.add_argument("--instruction-language", help="language of the instructions (default: drawn)")
+    p.add_argument("--instruction-language", help="language of the instructions, kv for key-value prompts (default: drawn)")
     p.add_argument("--mention", choices=list(MENTION), help="force the language mention")
     p.add_argument("--events", action="store_true", help="also ask for the [tags] of non-speech events")
     p.add_argument("--numbers", choices=["digits", "words"], help="also ask for that format of the numbers")

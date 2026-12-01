@@ -1,0 +1,41 @@
+{
+  "fraction": 0.10,
+  "default_shown": 0.5,
+  "keywords": "Keywords",
+  "keys": {
+    "Language": {"values": ["auto", "<tag>"], "default": "auto",
+                 "doc": "transcribe: auto, the language of the audio (never a code); translate: the target tag"},
+    "Source language": {"values": ["<tag>"], "doc": "translate: the language of the audio, when named"},
+    "Lowercase": {"values": ["yes", "no"], "default": "no", "doc": "yes: no uppercase letter"},
+    "Punctuation": {"values": ["yes", "no"], "default": "yes"},
+    "Events": {"values": ["yes", "no"], "default": "no", "doc": "yes: the [tags] of non-speech events"},
+    "Hesitations": {"values": ["yes", "no"], "default": "no", "doc": "yes: the hesitations (euh, hmm) kept"},
+    "Digits": {"values": ["yes", "no"], "default": "no", "doc": "yes: numbers in digits, no: in words"},
+    "Language tags": {"values": ["yes", "no"], "default": "no", "doc": "yes: <fr> before the text, at each language change"}
+  },
+  "tasks": {
+    "transcribe": {
+      "keys": ["Language", "Lowercase", "Punctuation", "Events", "Hesitations", "Digits", "Language tags"],
+      "values": {"Language": ["auto"]},
+      "required": [],
+      "unset_shown": ["Lowercase", "Punctuation", "Events", "Hesitations", "Language tags"]
+    },
+    "translate": {
+      "keys": ["Language", "Source language", "Events", "Digits", "Language tags"],
+      "values": {"Language": ["<tag>"]},
+      "required": ["Language"],
+      "unset_shown": ["Events", "Language tags"]
+    }
+  },
+  "axes": {
+    "nocasepunc": {"yes": {"Lowercase": "yes", "Punctuation": "no"},
+                   "no": {"Lowercase": "no", "Punctuation": "yes"},
+                   "lowercase": {"Lowercase": "yes", "Punctuation": "yes"},
+                   "nopunct": {"Lowercase": "no", "Punctuation": "no"}},
+    "events": {"yes": {"Events": "yes"}, "no": {"Events": "no"}},
+    "disfluencies": {"yes": {"Hesitations": "yes"}, "no": {"Hesitations": "no"}},
+    "numbers": {"digits": {"Digits": "yes"}, "words": {"Digits": "no"}},
+    "language_tags": {"yes": {"Language tags": "yes"}, "no": {"Language tags": "no"}},
+    "language": {"source": {"Language": "auto"}}
+  }
+}

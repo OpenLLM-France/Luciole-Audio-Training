@@ -35,6 +35,7 @@ CONTEXTS = os.path.join(os.path.dirname(os.path.dirname(HERE)), "contexts")
 sys.path.insert(0, CONTEXTS)
 sys.path.insert(0, HERE)
 from compose_asr_prompts import DEFAULT_DIR, PromptComposer, PromptParser  # noqa: E402
+from kv_prompts import KEYWORDS as KV_KEYWORDS  # noqa: E402
 from compose_ast_prompts import AstPromptComposer  # noqa: E402
 
 DATASETS = {"asr": ["CommonVoice", "FLEURS", "Multilingual_LibriSpeech", "VoxPopuli", "Speech-MASSIVE"],
@@ -89,7 +90,7 @@ def new_line(d, task, pair, rng, yes, stats):
     if answer["value"].lstrip().startswith("<"):
         stats["answer_starts_with_tag"] += 1
         return None
-    if prompt["value"].partition("\n\n")[1]:
+    if prompt["value"].partition("\n\n")[1] or f"\n{KV_KEYWORDS}" in prompt["value"]:
         stats["hotwords"] += 1
         return None
     if task == "asr":

@@ -67,42 +67,36 @@
     "language_tags": {
       "yes": {
         "clause": ["indicando el idioma hablado con una etiqueta como {ex}", "precisando el idioma del audio", "poniendo delante de cada fragmento su idioma", "añadiendo el idioma", "con una etiqueta de idioma en cada cambio de idioma"],
-        "sentence": ["Indica el idioma hablado con una etiqueta como {ex}.", "Pon el idioma del audio.", "Indica el idioma hablado.", "Pon delante de cada fragmento su idioma, por ejemplo {ex}.", "El idioma hablado debe indicarse con una etiqueta como {ex}.", "Una etiqueta de idioma en cada cambio de idioma."],
-        "kv": [["Etiquetas de idioma: sí"], ["Etiqueta de idioma: sí"]]
+        "sentence": ["Indica el idioma hablado con una etiqueta como {ex}.", "Pon el idioma del audio.", "Indica el idioma hablado.", "Pon delante de cada fragmento su idioma, por ejemplo {ex}.", "El idioma hablado debe indicarse con una etiqueta como {ex}.", "Una etiqueta de idioma en cada cambio de idioma."]
       },
       "no": {
         "clause": ["sin indicar el idioma", "sin etiqueta de idioma", "sin precisar el idioma hablado"],
-        "sentence": ["No indiques el idioma.", "No pongas etiquetas de idioma.", "Sin etiqueta de idioma."],
-        "kv": [["Etiquetas de idioma: no"], ["Etiqueta de idioma: ninguna"]]
+        "sentence": ["No indiques el idioma.", "No pongas etiquetas de idioma.", "Sin etiqueta de idioma."]
       }
     },
     "language": {
       "explicit": {
         "clause": ["en {lang}", "directamente en {lang}", "en {lang}, sin traducir"],
-        "sentence": ["La transcripción debe estar en {lang}.", "Escribe el texto en {lang}.", "El audio está en {lang}."],
-        "kv": [["Idioma: {lang}"], ["Idioma de la transcripción: {lang}"]]
+        "sentence": ["La transcripción debe estar en {lang}.", "Escribe el texto en {lang}.", "El audio está en {lang}."]
       },
       "source": {
         "clause": ["en su idioma original", "en el idioma hablado", "en el idioma de origen, sin traducir", "sin traducir",
                    "en el idioma de origen"],
         "sentence": ["Mantén el idioma original, no traduzcas.", "Escribe en el idioma de la grabación.",
                      "Sin traducción: el mismo idioma que el audio.", "Transcribe en el idioma de origen.",
-                     "La transcripción debe estar en el idioma de origen."],
-        "kv": [["Idioma: el del audio"], ["Traducción: ninguna"], ["Idioma: original"], ["Idioma de salida: idioma de origen"]]
+                     "La transcripción debe estar en el idioma de origen."]
       }
     },
     "nocasepunc": {
       "lowercase": {
         "clause": ["en minúsculas y con puntuación", "con puntuación pero sin mayúsculas", "todo en minúsculas, con puntuación"],
-        "sentence": ["Usa solo minúsculas, pero mantén la puntuación.", "Sin mayúsculas, pero con puntuación.", "El texto debe estar en minúsculas y con puntuación."],
-        "kv": [["Mayúsculas: no", "Puntuación: sí"], ["Formato: minúsculas, con puntuación"]]
+        "sentence": ["Usa solo minúsculas, pero mantén la puntuación.", "Sin mayúsculas, pero con puntuación.", "El texto debe estar en minúsculas y con puntuación."]
       },
       "yes": {
         "clause": ["en minúsculas y sin puntuación", "sin mayúsculas ni puntuación", "todo en minúsculas, sin ningún signo de puntuación",
                    "sin ninguna puntuación, en minúsculas"],
         "sentence": ["Usa solo minúsculas y ninguna puntuación.", "Sin mayúsculas, sin puntuación.",
-                     "Quita toda la puntuación y las mayúsculas.", "El texto debe estar en minúsculas y sin puntuación."],
-        "kv": [["Mayúsculas: no", "Puntuación: ninguna"], ["Formato: minúsculas, sin puntuación"]]
+                     "Quita toda la puntuación y las mayúsculas.", "El texto debe estar en minúsculas y sin puntuación."]
       },
       "no": {
         "clause": ["con puntuación y mayúsculas", "con la puntuación y las mayúsculas correctas", "respetando la puntuación y las mayúsculas"],
@@ -110,8 +104,7 @@
           "Usa la puntuación y las mayúsculas correctamente.",
           "Mantén las mayúsculas y la puntuación.",
           "El texto debe llevar puntuación y mayúsculas."
-        ],
-        "kv": [["Mayúsculas: sí", "Puntuación: sí"], ["Formato: con mayúsculas y puntuación"]]
+        ]
       }
     },
     "events": {
@@ -119,25 +112,21 @@
         "clause": ["marcando los eventos no verbales entre corchetes", "con los sonidos entre corchetes como {ex}",
                    "con los sonidos no verbales etiquetados como {ex}"],
         "sentence": ["Marca los eventos no verbales entre corchetes, p. ej. {ex}.", "Etiqueta risas, música y ruidos entre corchetes.",
-                     "Incluye eventos sonoros como {ex}."],
-        "kv": [["Eventos sonoros: entre corchetes"], ["Etiquetas no verbales: sí"]]
+                     "Incluye eventos sonoros como {ex}."]
       },
       "no": {
         "clause": ["sin etiquetas de risas, música o ruidos", "sin eventos sonoros entre corchetes", "omitiendo los sonidos no verbales"],
-        "sentence": ["No etiquetes los eventos sonoros.", "Nada de corchetes para ruidos o risas.", "Omite los eventos no verbales como {ex}."],
-        "kv": [["Eventos sonoros: ninguno"], ["Etiquetas no verbales: no"]]
+        "sentence": ["No etiquetes los eventos sonoros.", "Nada de corchetes para ruidos o risas.", "Omite los eventos no verbales como {ex}."]
       }
     },
     "disfluencies": {
       "yes": {
         "clause": ["manteniendo las vacilaciones como {ex}", "conservando las vacilaciones como {ex}", "con las vacilaciones"],
-        "sentence": ["Conserva las vacilaciones como {ex}.", "No quites vacilaciones como {ex}.", "Incluye todas las vacilaciones."],
-        "kv": [["Vacilaciones: conservar"], ["Vacilaciones ({ex}): sí"]]
+        "sentence": ["Conserva las vacilaciones como {ex}.", "No quites vacilaciones como {ex}.", "Incluye todas las vacilaciones."]
       },
       "no": {
         "clause": ["sin vacilaciones como {ex}", "omitiendo las vacilaciones como {ex}", "quitando las vacilaciones"],
-        "sentence": ["Elimina las vacilaciones como {ex}.", "Omite las vacilaciones.", "Nada de vacilaciones como {ex}."],
-        "kv": [["Vacilaciones: eliminar"], ["Vacilaciones: ninguna"]]
+        "sentence": ["Elimina las vacilaciones como {ex}.", "Omite las vacilaciones.", "Nada de vacilaciones como {ex}."]
       }
     },
     "numbers": {
@@ -153,11 +142,6 @@
           "Usa dígitos para los números, no letras.",
           "Los números van en cifras.",
           "Números en cifras."
-        ],
-        "kv": [
-          ["Números: en cifras"],
-          ["Formato de los números: dígitos"],
-          ["Números: cifras"]
         ]
       },
       "words": {
@@ -172,11 +156,6 @@
           "No uses cifras: escribe los números con letras.",
           "Los números van en letras.",
           "Números en letras."
-        ],
-        "kv": [
-          ["Números: en letras"],
-          ["Formato de los números: letras"],
-          ["Cifras: no"]
         ]
       }
     }

@@ -67,42 +67,36 @@
     "language_tags": {
       "yes": {
         "clause": ["mit der gesprochenen Sprache als Tag wie {ex}", "mit Angabe der Sprache des Audios", "wobei jeder Abschnitt mit seiner Sprache beginnt", "mit Angabe der Sprache", "mit einem Sprach-Tag bei jedem Sprachwechsel"],
-        "sentence": ["Gib die gesprochene Sprache mit einem Tag wie {ex} an.", "Gib die Sprache des Audios an.", "Nenne die gesprochene Sprache.", "Beginne jeden Abschnitt mit seiner Sprache, zum Beispiel {ex}.", "Die gesprochene Sprache muss mit einem Tag wie {ex} angegeben werden.", "Ein Sprach-Tag bei jedem Sprachwechsel."],
-        "kv": [["Sprach-Tags: ja"], ["Sprach-Tag: ja"]]
+        "sentence": ["Gib die gesprochene Sprache mit einem Tag wie {ex} an.", "Gib die Sprache des Audios an.", "Nenne die gesprochene Sprache.", "Beginne jeden Abschnitt mit seiner Sprache, zum Beispiel {ex}.", "Die gesprochene Sprache muss mit einem Tag wie {ex} angegeben werden.", "Ein Sprach-Tag bei jedem Sprachwechsel."]
       },
       "no": {
         "clause": ["ohne Angabe der Sprache", "ohne Sprach-Tags", "ohne die gesprochene Sprache zu nennen"],
-        "sentence": ["Gib die Sprache nicht an.", "Setze keine Sprach-Tags.", "Keine Sprach-Tags."],
-        "kv": [["Sprach-Tags: nein"], ["Sprach-Tag: keiner"]]
+        "sentence": ["Gib die Sprache nicht an.", "Setze keine Sprach-Tags.", "Keine Sprach-Tags."]
       }
     },
     "language": {
       "explicit": {
         "clause": ["auf {lang}", "direkt auf {lang}", "auf {lang}, ohne zu übersetzen"],
-        "sentence": ["Die Transkription muss auf {lang} sein.", "Schreib den Text auf {lang}.", "Die Aufnahme ist auf {lang}."],
-        "kv": [["Sprache: {lang}"], ["Transkriptionssprache: {lang}"]]
+        "sentence": ["Die Transkription muss auf {lang} sein.", "Schreib den Text auf {lang}.", "Die Aufnahme ist auf {lang}."]
       },
       "source": {
         "clause": ["in der Originalsprache", "in der gesprochenen Sprache", "in der Ausgangssprache, ohne zu übersetzen",
                    "ohne zu übersetzen", "in der Ausgangssprache"],
         "sentence": ["Behalte die Originalsprache bei, übersetze nicht.", "Schreib in der Sprache der Aufnahme.",
                      "Keine Übersetzung: dieselbe Sprache wie in der Aufnahme.", "Transkribiere in der Ausgangssprache.",
-                     "Die Transkription muss in der Ausgangssprache sein."],
-        "kv": [["Sprache: wie in der Aufnahme"], ["Übersetzung: keine"], ["Sprache: Ausgangssprache"], ["Ausgabesprache: Ausgangssprache"]]
+                     "Die Transkription muss in der Ausgangssprache sein."]
       }
     },
     "nocasepunc": {
       "lowercase": {
         "clause": ["in Kleinbuchstaben, aber mit Satzzeichen", "mit Satzzeichen, aber ohne Großbuchstaben", "komplett kleingeschrieben, mit Satzzeichen"],
-        "sentence": ["Verwende nur Kleinbuchstaben, aber behalte die Satzzeichen bei.", "Keine Großbuchstaben, aber Satzzeichen.", "Der Text muss kleingeschrieben sein und Satzzeichen enthalten."],
-        "kv": [["Schreibweise: Kleinbuchstaben", "Satzzeichen: ja"], ["Format: Kleinbuchstaben, mit Satzzeichen"]]
+        "sentence": ["Verwende nur Kleinbuchstaben, aber behalte die Satzzeichen bei.", "Keine Großbuchstaben, aber Satzzeichen.", "Der Text muss kleingeschrieben sein und Satzzeichen enthalten."]
       },
       "yes": {
         "clause": ["in Kleinbuchstaben und ohne Satzzeichen", "ohne Großbuchstaben und Satzzeichen",
                    "komplett kleingeschrieben, ganz ohne Satzzeichen", "ohne jegliche Satzzeichen, in Kleinbuchstaben"],
         "sentence": ["Verwende nur Kleinbuchstaben und keine Satzzeichen.", "Keine Großbuchstaben, keine Satzzeichen.",
-                     "Lass alle Satzzeichen und die Großschreibung weg.", "Der Text muss kleingeschrieben und ohne Satzzeichen sein."],
-        "kv": [["Schreibweise: Kleinbuchstaben", "Satzzeichen: keine"], ["Format: Kleinbuchstaben, ohne Satzzeichen"]]
+                     "Lass alle Satzzeichen und die Großschreibung weg.", "Der Text muss kleingeschrieben und ohne Satzzeichen sein."]
       },
       "no": {
         "clause": ["mit Groß- und Kleinschreibung und Satzzeichen", "mit korrekter Zeichensetzung und Großschreibung", "mit Satzzeichen und Großbuchstaben"],
@@ -110,8 +104,7 @@
           "Verwende korrekte Groß- und Kleinschreibung und Satzzeichen.",
           "Behalte Großbuchstaben und Satzzeichen bei.",
           "Der Text muss Satzzeichen und Großschreibung enthalten."
-        ],
-        "kv": [["Schreibweise: normal", "Satzzeichen: ja"], ["Format: mit Großschreibung und Satzzeichen"]]
+        ]
       }
     },
     "events": {
@@ -119,25 +112,21 @@
         "clause": ["mit nichtsprachlichen Ereignissen in eckigen Klammern", "mit Geräuschen in Klammern wie {ex}",
                    "einschließlich nonverbaler Laute in Klammern wie {ex}"],
         "sentence": ["Markiere nichtsprachliche Ereignisse in eckigen Klammern, z. B. {ex}.",
-                     "Kennzeichne Lachen, Musik und Geräusche in Klammern.", "Gib auch Geräusche wie {ex} an."],
-        "kv": [["Geräusche: in Klammern"], ["Nichtsprachliche Tags: ja"]]
+                     "Kennzeichne Lachen, Musik und Geräusche in Klammern.", "Gib auch Geräusche wie {ex} an."]
       },
       "no": {
         "clause": ["ohne Tags für Lachen, Musik oder Geräusche", "ohne Geräusche in Klammern", "ohne nonverbale Laute zu markieren"],
-        "sentence": ["Markiere keine Geräusche.", "Keine Klammern für Geräusche oder Lachen.", "Lass nonverbale Ereignisse wie {ex} weg."],
-        "kv": [["Geräusche: keine"], ["Nichtsprachliche Tags: nein"]]
+        "sentence": ["Markiere keine Geräusche.", "Keine Klammern für Geräusche oder Lachen.", "Lass nonverbale Ereignisse wie {ex} weg."]
       }
     },
     "disfluencies": {
       "yes": {
         "clause": ["mit Zögerlauten wie {ex}", "einschließlich Häsitationen wie {ex}", "mit allen Zögerlauten"],
-        "sentence": ["Behalte Zögerlaute wie {ex} bei.", "Entferne keine Häsitationen wie {ex}.", "Schreib jedes Zögern mit."],
-        "kv": [["Zögerlaute: behalten"], ["Häsitationen ({ex}): ja"]]
+        "sentence": ["Behalte Zögerlaute wie {ex} bei.", "Entferne keine Häsitationen wie {ex}.", "Schreib jedes Zögern mit."]
       },
       "no": {
         "clause": ["ohne Zögerlaute wie {ex}", "ohne Häsitationen wie {ex}", "ohne Zögerlaute"],
-        "sentence": ["Entferne Zögerlaute wie {ex}.", "Lass Häsitationen weg.", "Keine Zögerlaute wie {ex}."],
-        "kv": [["Zögerlaute: entfernen"], ["Häsitationen: keine"]]
+        "sentence": ["Entferne Zögerlaute wie {ex}.", "Lass Häsitationen weg.", "Keine Zögerlaute wie {ex}."]
       }
     },
     "numbers": {
@@ -153,11 +142,6 @@
           "Verwende Ziffern für Zahlen, keine Wörter.",
           "Zahlen werden in Ziffern geschrieben.",
           "Zahlen in Ziffern."
-        ],
-        "kv": [
-          ["Zahlen: Ziffern"],
-          ["Zahlenformat: Ziffern"],
-          ["Zahlen: als Ziffern"]
         ]
       },
       "words": {
@@ -172,11 +156,6 @@
           "Verwende keine Ziffern: Schreib Zahlen in Worten.",
           "Zahlen werden ausgeschrieben.",
           "Zahlen in Worten."
-        ],
-        "kv": [
-          ["Zahlen: ausgeschrieben"],
-          ["Zahlenformat: Wörter"],
-          ["Ziffern: nein"]
         ]
       }
     }

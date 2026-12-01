@@ -79,13 +79,11 @@
           {"vous": "Indiquez la langue parlée."}, 
           {"vous": "Précédez chaque passage de sa langue, par exemple {ex}."}, 
           "La langue parlée doit être indiquée par une balise comme {ex}.", 
-          "Une balise de langue à chaque changement de langue."],
-        "kv": [["Balises de langue : oui"], ["Balise de langue : oui"]]
+          "Une balise de langue à chaque changement de langue."]
       },
       "no": {
         "clause": ["sans indiquer la langue", "sans balise de langue", "sans préciser la langue parlée"],
-        "sentence": [{"tu": "N'indique pas la langue."}, {"tu": "Ne mets pas de balise de langue."}, {"vous": "N'indiquez pas la langue."}, {"vous": "Ne mettez pas de balise de langue."}, "Pas de balise de langue."],
-        "kv": [["Balises de langue : non"], ["Balise de langue : aucune"]]
+        "sentence": [{"tu": "N'indique pas la langue."}, {"tu": "Ne mets pas de balise de langue."}, {"vous": "N'indiquez pas la langue."}, {"vous": "Ne mettez pas de balise de langue."}, "Pas de balise de langue."]
       }
     },
     "language": {
@@ -99,8 +97,7 @@
           "La transcription doit être en {lang}.",
           "Texte attendu en {lang}.",
           "L'audio est en {lang}."
-        ],
-        "kv": [["Langue : {lang}"], ["Langue de transcription : {lang}"]]
+        ]
       },
       "source": {
         "clause": ["dans la langue d'origine", "dans la langue parlée", "dans la langue de l'audio, sans traduire", "sans traduire",
@@ -113,15 +110,13 @@
           "Pas de traduction : même langue que l'audio.",
           {"vous": "Transcrivez dans la langue source."},
           "La transcription doit être dans la langue source."
-        ],
-        "kv": [["Langue : celle de l'audio"], ["Traduction : aucune"], ["Langue : source"], ["Langue de sortie : langue source"]]
+        ]
       }
     },
     "nocasepunc": {
       "lowercase": {
         "clause": ["en minuscules et avec la ponctuation", "sans majuscules mais avec la ponctuation", "tout en minuscules, en gardant la ponctuation", "avec la ponctuation, en minuscules"],
-        "sentence": [{"tu": "Écris tout en minuscules, mais mets la ponctuation."}, {"tu": "Mets la ponctuation, mais pas de majuscules."}, {"vous": "Écrivez tout en minuscules, mais mettez la ponctuation."}, {"vous": "Mettez la ponctuation, mais aucune majuscule."}, "Pas de majuscules, mais la ponctuation.", "Le texte doit être en minuscules, avec la ponctuation."],
-        "kv": [["Casse : minuscules", "Ponctuation : oui"], ["Majuscules : non", "Ponctuation : oui"], ["Format : minuscules, avec ponctuation"]]
+        "sentence": [{"tu": "Écris tout en minuscules, mais mets la ponctuation."}, {"tu": "Mets la ponctuation, mais pas de majuscules."}, {"vous": "Écrivez tout en minuscules, mais mettez la ponctuation."}, {"vous": "Mettez la ponctuation, mais aucune majuscule."}, "Pas de majuscules, mais la ponctuation.", "Le texte doit être en minuscules, avec la ponctuation."]
       },
       "yes": {
         "clause": [
@@ -143,11 +138,6 @@
           "Le texte doit être en minuscules et sans ponctuation.",
           "Tout en minuscules, sans ponctuation.",
           "Aucune ponctuation, uniquement des minuscules."
-        ],
-        "kv": [
-          ["Casse : minuscules", "Ponctuation : aucune"],
-          ["Majuscules : non", "Ponctuation : non"],
-          ["Format : minuscules, sans ponctuation"]
         ]
       },
       "no": {
@@ -159,8 +149,7 @@
           {"vous": "Conservez les majuscules et la ponctuation."},
           "Ponctuation et majuscules comprises.",
           "Le texte doit être ponctué, avec les majuscules."
-        ],
-        "kv": [["Casse : normale", "Ponctuation : oui"], ["Majuscules : oui", "Ponctuation : oui"], ["Format : majuscules et ponctuation"]]
+        ]
       }
     },
     "events": {
@@ -183,11 +172,6 @@
           "Les rires, la musique et les bruits sont à noter entre crochets.",
           "Événements sonores entre crochets, comme {ex}.",
           "Chaque bruit non verbal doit apparaître entre crochets."
-        ],
-        "kv": [
-          ["Événements sonores : entre crochets"],
-          ["Bruits non verbaux : à baliser, ex. {ex}"],
-          ["Balises sonores : oui"]
         ]
       },
       "no": {
@@ -208,11 +192,6 @@
           "Pas de balises pour les événements sonores.",
           "Seules les paroles comptent, pas les bruits.",
           "Aucune annotation entre crochets."
-        ],
-        "kv": [
-          ["Événements sonores : non"],
-          ["Balises sonores : aucune"],
-          ["Bruits non verbaux : à ignorer"]
         ]
       }
     },
@@ -234,11 +213,6 @@
           "Les hésitations ({ex}) doivent apparaître.",
           "Hésitations comprises.",
           "Transcription fidèle à l'oral, avec les hésitations."
-        ],
-        "kv": [
-          ["Hésitations : à conserver"],
-          ["Hésitations ({ex}) : oui"],
-          ["Hésitations et répétitions : gardées"]
         ]
       },
       "no": {
@@ -258,11 +232,6 @@
           "Pas d'hésitations comme {ex}.",
           "Les hésitations ({ex}) sont à retirer.",
           "Sans les hésitations."
-        ],
-        "kv": [
-          ["Hésitations : à supprimer"],
-          ["Hésitations ({ex}) : non"],
-          ["Hésitations et répétitions : retirées"]
         ]
       }
     },
@@ -282,11 +251,6 @@
           {"vous": "Notez les nombres en chiffres."},
           "Les nombres sont à écrire en chiffres.",
           "Nombres en chiffres."
-        ],
-        "kv": [
-          ["Nombres : en chiffres"],
-          ["Format des nombres : chiffres"],
-          ["Nombres : chiffres"]
         ]
       },
       "words": {
@@ -304,11 +268,6 @@
           {"vous": "N'utilisez pas de chiffres pour les nombres."},
           "Les nombres sont à écrire en lettres.",
           "Nombres en toutes lettres."
-        ],
-        "kv": [
-          ["Nombres : en toutes lettres"],
-          ["Format des nombres : lettres"],
-          ["Chiffres : non"]
         ]
       }
     }
