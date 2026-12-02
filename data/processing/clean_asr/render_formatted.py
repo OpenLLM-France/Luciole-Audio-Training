@@ -37,11 +37,11 @@ sys.path.insert(0, os.path.join(C.REPO_ROOT, "data", "contexts"))
 import kv_render  # noqa: E402
 
 
-EVAL_RE = re.compile(r"(dev|test)(_|\b)")       # dev, test, test_read
+EVAL_RE = re.compile(r"(dev|test|validation)(_|\b)")       # dev, test, test_read, validation
 
 
 def key(combo, fmt):
-    return (combo["events"], combo["hesitations"], combo["case"], combo["language_tags"], fmt)
+    return (combo["events"], combo["hesitations"], combo["case"], combo["language_tags"], fmt, combo.get("diarization"))
 
 
 def copies_rule(spec):
@@ -153,7 +153,9 @@ def render_file(args, out_dir, name, sources, words, empty_fraction, hesitations
     for b, combo, src, out_text in examples:
         print(f"  CHECK {b} {combo}\n    full: {src!r}\n    out:  {out_text!r}")
     axes = Counter()
-    for (e, h, case, tags, f), n in combos.items():
+    for (e, h, case, tags, f, diar), n in combos.items():
+        if diar:
+            axes[f"diarization={diar}"] += n
         axes[f"events={e}"] += n
         axes[f"hesitations={h}"] += n
         axes[f"case={case}"] += n

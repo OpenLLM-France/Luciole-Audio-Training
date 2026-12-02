@@ -11,7 +11,10 @@
     "Events": {"values": ["yes", "no"], "default": "no", "doc": "yes: the [tags] of non-speech events"},
     "Hesitations": {"values": ["yes", "no"], "default": "no", "doc": "yes: the hesitations (euh, hmm) kept"},
     "Digits": {"values": ["yes", "no"], "default": "yes", "doc": "yes: numbers in digits, no: in words"},
-    "Language tags": {"values": ["yes", "no"], "default": "no", "doc": "yes: <fr> before the text, at each language change"}
+    "Language tags": {"values": ["yes", "no"], "default": "no", "doc": "yes: <fr> before the text, at each language change"},
+    "Timestamps": {"values": ["yes", "no"], "default": "yes", "doc": "diarize: [start] [end] (s) around each turn"},
+    "Transcript": {"values": ["yes", "no"], "default": "yes", "doc": "diarize: the words of each turn"},
+    "Language name": {"values": ["yes", "no"], "default": "no", "doc": "identify language: yes: the English name (French), no: the tag (<fr>)"}
   },
   "tasks": {
     "transcribe": {
@@ -25,6 +28,18 @@
       "values": {"Language": ["<tag>"]},
       "required": ["Language"],
       "unset_shown": ["Lowercase", "Punctuation", "Events", "Language tags"]
+    },
+    "diarize": {
+      "keys": ["Language", "Timestamps", "Transcript", "Lowercase", "Punctuation", "Language tags"],
+      "values": {"Language": ["auto", "<tag>"]},
+      "required": [],
+      "unset_shown": ["Timestamps", "Transcript", "Lowercase", "Punctuation", "Language tags"]
+    },
+    "identify language": {
+      "keys": ["Language name"],
+      "values": {},
+      "required": [],
+      "unset_shown": ["Language name"]
     }
   },
   "axes": {

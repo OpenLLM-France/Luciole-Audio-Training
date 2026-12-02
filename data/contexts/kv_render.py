@@ -43,7 +43,9 @@ WEIGHTS = {"case": {"cased_punct": 0.6, "lower_punct": 0.1, "lower_nopunct": 0.1
            "language_tags": 0.2,
            "events": {"present": 0.66, "absent_line": 0.33, "absent_dataset": 0.01},
            "hesitations": {"present": 0.66, "absent_line": 0.33, "absent_dataset": 0.01},
-           "words": {"present": 0.33, "absent_line": 0.2}}
+           "words": {"present": 0.33, "absent_line": 0.2},
+           "diarization": {"both": 0.34, "transcript": 0.33, "timestamps": 0.33},
+           "language_name": 0.33}
 # languages with no case: the case axis is the punctuation only (cased_punct / cased_nopunct, each
 # with the weight of its lowercase twin added), no Lowercase line in the prompts
 UNCASED = {"ar"}
@@ -102,7 +104,9 @@ def feasible(custom):
     return {"events": [True, False] if custom.get("events") else [False],
             "hesitations": [True, False] if custom.get("hesitations") else [False],
             "case": cases,
-            "language_tags": [True, False] if custom.get("inline_tags", True) else [False]}
+            "language_tags": [True, False] if custom.get("inline_tags", True) else [False],
+            "diarization": (["both", "transcript", "timestamps"] if custom.get("timestamps", True)
+                            else ["transcript"]) if custom.get("diarization") else [None]}
 
 
 def n_combinations(custom, formats=("digits",)):
@@ -114,6 +118,8 @@ def n_combinations(custom, formats=("digits",)):
     n *= 2 if annotated(custom, "events") else 1
     n *= 2 if annotated(custom, "hesitations") else 1
     n *= len(formats)
+    if custom.get("diarization"):        # without the transcript: neither case nor tags
+        n = n * (len(f["diarization"]) - ("timestamps" in f["diarization"])) + ("timestamps" in f["diarization"])
     return n
 
 
@@ -146,9 +152,10 @@ def pool(custom, text, formats=("digits",), weights=WEIGHTS):
         case_w = {"cased_punct": case_w["cased_punct"] + case_w["lower_punct"],
                   "cased_nopunct": case_w["cased_nopunct"] + case_w["lower_nopunct"]}
     case_total = sum(case_w[c] for c in f["case"])
+    diar_total = sum(weights["diarization"][d] for d in f["diarization"] if d)
     out = []
-    for e, h, case, tags, fmt in itertools.product(f["events"], f["hesitations"], f["case"],
-                                                   f["language_tags"], formats):
+    for e, h, case, tags, fmt, diar in itertools.product(f["events"], f["hesitations"], f["case"],
+                                                         f["language_tags"], formats, f["diarization"]):
         if not available(custom, e, h):
             continue
         w = prob("events", e) * prob("hesitations", h) * prob("language_tags", tags) \
@@ -156,7 +163,15 @@ def pool(custom, text, formats=("digits",), weights=WEIGHTS):
         if len(formats) > 1:
             p = weights["words"][status(custom, text, "words")]
             w *= p if fmt == "words" else 1 - p
-        out.append(({"events": e, "hesitations": h, "case": case, "language_tags": tags, "numbers": fmt}, w))
+        combo = {"events": e, "hesitations": h, "case": case, "language_tags": tags, "numbers": fmt}
+        if diar:
+            if diar == "timestamps":         # no text: one combination, its case and tags unsaid
+                if case != f["case"][0] or tags:
+                    continue
+                w = 1.0
+            w *= weights["diarization"][diar] / diar_total
+            combo["diarization"] = diar
+        out.append((combo, w))
     return out
 
 
@@ -165,8 +180,11 @@ def default_combination(custom):
     output without markers dropped the line."""
     if not available(custom, False, False):
         return None
-    return {"events": False, "hesitations": False, "case": feasible(custom)["case"][0],
-            "language_tags": False, "numbers": "digits"}
+    f = feasible(custom)
+    combo = {"events": False, "hesitations": False, "case": f["case"][0], "language_tags": False, "numbers": "digits"}
+    if custom.get("diarization"):
+        combo["diarization"] = f["diarization"][0]
+    return combo
 
 
 def draw(rng, custom, text, k=1, formats=("digits",), weights=WEIGHTS):
@@ -189,8 +207,50 @@ def strip_punctuation(text):
         text = out
 
 
+DIAR_OUT_RE = re.compile(r"^<S\d+>(?: \[(?P<start>\d+(?:\.\d+)?)\])?(?P<words> (?!\[\d).*?)?(?: \[\d+(?:\.\d+)?\])?$")
+DIAR_TURN_RE = re.compile(r"^(<S\d+>) \[(\d+(?:\.\d+)?)\] (.*?) ?\[(\d+(?:\.\d+)?)\]$")
+
+
+def render_text(out, custom, combo):
+    """The case and punctuation of the combination on a text (no markup left)."""
+    if combo["case"] in ("lower_nopunct", "cased_nopunct"):
+        out = strip_punctuation(out)
+    if combo["case"] in ("lower_punct", "lower_nopunct"):
+        out = out.lower()
+    return out
+
+
+def render_diarization(text, custom, combo):
+    """A full diarization text (a turn per line, "<S1> [0.00] <fr> text [1.20]") in the combination's
+    format: both (that), transcript ("<S1> <fr> text"), timestamps ("<S1> [0.00] [1.20]")."""
+    lines, pending = [], None                       # pending: the tag of a turn left out
+    for line in text.split("\n"):
+        m = DIAR_TURN_RE.match(line)
+        if not m:
+            raise ValueError(f"not a diarization turn: {line!r}")
+        speaker, start, words, end = m.groups()
+        if combo["diarization"] == "timestamps":
+            lines.append(f"{speaker} [{start}] [{end}]")
+            continue
+        if not combo["language_tags"]:
+            words = " ".join(TAG_LANG_RE.sub(" ", words).split())
+        words = render_text(words, custom, combo).strip()
+        if not WORD_CHAR_RE.search(TAG_LANG_RE.sub(" ", words)):
+            tags = TAG_LANG_RE.findall(words)
+            pending = tags[-1].strip() if tags else pending
+            continue                                  # a turn left with nothing to write
+        if pending and not words.startswith("<"):
+            words = f"{pending} {words}"
+        pending = None
+        lines.append(f"{speaker} [{start}] {words} [{end}]" if combo["diarization"] == "both"
+                     else f"{speaker} {words}")
+    return "\n".join(lines)
+
+
 def render(text, custom, combo):
     """The Assistant text of the combination (numbers: those of the file)."""
+    if custom.get("diarization"):
+        return render_diarization(text, custom, combo)
     out = strip_markup(text, combo["events"], combo["hesitations"])
     if is_empty(TAG_LANG_RE.sub(" ", out), combo["events"]):
         return ""                                    # nothing to transcribe
@@ -211,6 +271,8 @@ def prompt(rng, combo, number_format, custom=None):
     with a `target` is a translation (Task: translate, Language: <target>, Source language: <audio>
     SOURCE_SHOWN of the time); a text language with no case (UNCASED) gets no Lowercase line."""
     custom = custom or {}
+    if custom.get("diarization"):
+        return diarization_prompt(rng, combo, custom)
     target, uncased = custom.get("target"), text_language(custom) in UNCASED
     fields = [("Punctuation", "no" if combo["case"] == "cased_nopunct" else "yes")] if uncased else \
         kv_prompts.fields_of({"nocasepunc": NOCASEPUNC[combo["case"]]})
@@ -226,11 +288,44 @@ def prompt(rng, combo, number_format, custom=None):
                               fields + kv_prompts.fields_of(constraints), omit=("Lowercase",) if uncased else ())
 
 
+def diarization_prompt(rng, combo, custom):
+    """Task: diarize, Language (auto, or the target of a translation), Timestamps, Transcript, and
+    the case and language tags of the transcript when there is one."""
+    diar, uncased = combo["diarization"], text_language(custom) in UNCASED
+    fields = [("Language", f"<{custom['target']}>" if custom.get("target") else "auto"),
+              ("Timestamps", "no" if diar == "transcript" else "yes"),
+              ("Transcript", "no" if diar == "timestamps" else "yes")]
+    omit = ("Lowercase", "Punctuation", "Language tags") if diar == "timestamps" else \
+        ("Lowercase",) if uncased else ()
+    if diar != "timestamps":
+        fields += [("Punctuation", "no" if combo["case"] == "cased_nopunct" else "yes")] if uncased else \
+            kv_prompts.fields_of({"nocasepunc": NOCASEPUNC[combo["case"]]})
+        fields += kv_prompts.fields_of({"language_tags": "yes" if combo["language_tags"] else "no"})
+    return kv_prompts.compose(rng, "diarize", fields, omit=omit)
+
+
 def check(text, combo, number_format, hesitation_words=(), number_analyse=None):
     """The constraints of the combination the rendered text breaks (empty: coherent).
     hesitation_words: the written hesitations of the language (euh, hmm); number_analyse: text ->
     (some number in digits, some in words), clean_asr.py NumberFormat.analyse."""
     bad = []
+    if "diarization" in combo:
+        turns = [DIAR_OUT_RE.match(line) for line in text.split("\n")]
+        if not text or any(t is None for t in turns):
+            return ["diarization format"]
+        words = [t["words"] or "" for t in turns]
+        if any(bool(t["start"]) != (combo["diarization"] != "transcript") for t in turns) or \
+                any(bool(w.strip()) != (combo["diarization"] != "timestamps") for w in words):
+            bad.append("diarization format")
+        text = " ".join(words)
+        if combo["diarization"] == "timestamps":
+            return bad
+        combo = {**combo, "events": True, "hesitations": True}       # neither is a constraint here
+        hesitation_words, number_analyse = (), None
+        if bool(TAG_LANG_RE.search(text)) != combo["language_tags"]:
+            bad.append("language_tags")
+        text = " ".join(TAG_LANG_RE.sub(" ", text).split())
+        combo["language_tags"] = False
     body = " ".join(TAG_LANG_RE.sub(" ", text).split())
     plain = TAG_RE.sub(" ", body)
     if combo["case"] in ("lower_punct", "lower_nopunct") and any(c.isupper() for c in plain):
