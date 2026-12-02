@@ -10,7 +10,7 @@
     "Punctuation": {"values": ["yes", "no"], "default": "yes"},
     "Events": {"values": ["yes", "no"], "default": "no", "doc": "yes: the [tags] of non-speech events"},
     "Hesitations": {"values": ["yes", "no"], "default": "no", "doc": "yes: the hesitations (euh, hmm) kept"},
-    "Digits": {"values": ["yes", "no"], "default": "no", "doc": "yes: numbers in digits, no: in words"},
+    "Digits": {"values": ["yes", "no"], "default": "yes", "doc": "yes: numbers in digits, no: in words"},
     "Language tags": {"values": ["yes", "no"], "default": "no", "doc": "yes: <fr> before the text, at each language change"}
   },
   "tasks": {

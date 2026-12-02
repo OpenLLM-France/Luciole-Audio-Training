@@ -63,15 +63,16 @@ def fields_of(constraints):
     return [item for axis, value in pairs for item in AXES[axis][value].items()]
 
 
-def compose(rng, task, fields):
+def compose(rng, task, fields, omit=()):
     """`Task: <task>` then the [(key, value)] lines in random order: the `unset_shown` keys missing from
-    fields added with their default, a line with its default value shown DEFAULT_SHOWN of the time."""
+    fields (but those in omit) added with their default, a line with its default value shown
+    DEFAULT_SHOWN of the time."""
     spec = TASKS[task]
     keys = [key for key, _ in fields]
     if len(set(keys)) < len(keys) or any(not valid(task, k, v) for k, v in fields) \
             or set(spec["required"]) - set(keys):
         raise ValueError(f"not a {task} key-value prompt: {fields}")
-    fields = list(fields) + [(key, DEFAULTS[key]) for key in spec["unset_shown"] if key not in keys]
+    fields = list(fields) + [(key, DEFAULTS[key]) for key in spec["unset_shown"] if key not in keys and key not in omit]
     lines = [f"{k}: {v}" for k, v in fields if DEFAULTS.get(k) != v or rng.random() < DEFAULT_SHOWN]
     rng.shuffle(lines)
     return "\n".join([f"Task: {task}"] + lines)
