@@ -21,10 +21,10 @@
       "unset_shown": ["Lowercase", "Punctuation", "Events", "Hesitations", "Language tags"]
     },
     "translate": {
-      "keys": ["Language", "Source language", "Events", "Digits", "Language tags"],
+      "keys": ["Language", "Source language", "Lowercase", "Punctuation", "Events", "Digits", "Language tags"],
       "values": {"Language": ["<tag>"]},
       "required": ["Language"],
-      "unset_shown": ["Events", "Language tags"]
+      "unset_shown": ["Lowercase", "Punctuation", "Events", "Language tags"]
     }
   },
   "axes": {

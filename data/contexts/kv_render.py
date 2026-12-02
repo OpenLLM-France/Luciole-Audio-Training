@@ -27,6 +27,7 @@ import kv_prompts
 
 MARK_RE = re.compile(r"\{(eh|e|h):([^{}]*)\}")
 TAG_RE = re.compile(r"\[[^\[\]]+\]")
+TAG_LANG_RE = re.compile(r"<[a-z]{2,3}> ?")
 WORD_CHAR_RE = re.compile(r"[^\W_]")
 PUNCT_RE = re.compile(r"[.,;:!?…،؛؟]")
 # removed for no punctuation: but inside a token (3.5, 12:30, example.com); apostrophes and in-word hyphens stay
@@ -46,6 +47,9 @@ WEIGHTS = {"case": {"cased_punct": 0.6, "lower_punct": 0.1, "lower_nopunct": 0.1
 # languages with no case: the case axis is the punctuation only (cased_punct / cased_nopunct, each
 # with the weight of its lowercase twin added), no Lowercase line in the prompts
 UNCASED = {"ar"}
+# how often a translation prompt names the source language: compose_ast_prompts.py MENTION, the
+# share of source_target among the mentions that name the target
+SOURCE_SHOWN = 0.30 / (0.55 + 0.30)
 EH_SIDE = {(True, True): 0, (True, False): 1, (False, True): 2, (False, False): 3}
 
 
@@ -70,7 +74,7 @@ def is_empty(text, events):
 def empty_keys(text, unavailable=()):
     """The marker outputs ("", "e", "h", "eh") a full text is empty in."""
     return [k for (e, h), k in MARKER_KEYS.items()
-            if k not in unavailable and is_empty(strip_markup(text, e, h), e)]
+            if k not in unavailable and is_empty(TAG_LANG_RE.sub(" ", strip_markup(text, e, h)), e)]
 
 
 def annotated(custom, marker):
@@ -85,15 +89,20 @@ def available(custom, events, hesitations):
     return key not in custom.get("unavailable", ())
 
 
+def text_language(custom):
+    """The language of the Assistant text: the target of a translation, else the audio's."""
+    return custom.get("target") or custom.get("language")
+
+
 def feasible(custom):
     """{axis: values} the line can be rendered with."""
     cases = list(CASES_OF[custom.get("case", "cased_punct")])
-    if custom.get("language") in UNCASED:
+    if text_language(custom) in UNCASED:
         cases = ["cased_punct", "cased_nopunct"] if "cased_punct" in cases else ["cased_nopunct"]
     return {"events": [True, False] if custom.get("events") else [False],
             "hesitations": [True, False] if custom.get("hesitations") else [False],
             "case": cases,
-            "language_tags": [True, False]}
+            "language_tags": [True, False] if custom.get("inline_tags", True) else [False]}
 
 
 def n_combinations(custom, formats=("digits",)):
@@ -133,7 +142,7 @@ def pool(custom, text, formats=("digits",), weights=WEIGHTS):
         p = w[status(custom, text, axis)] if isinstance(w, dict) else w
         return p if value else 1 - p
     case_w = dict(weights["case"])
-    if custom.get("language") in UNCASED:
+    if text_language(custom) in UNCASED:
         case_w = {"cased_punct": case_w["cased_punct"] + case_w["lower_punct"],
                   "cased_nopunct": case_w["cased_nopunct"] + case_w["lower_nopunct"]}
     case_total = sum(case_w[c] for c in f["case"])
@@ -183,31 +192,38 @@ def strip_punctuation(text):
 def render(text, custom, combo):
     """The Assistant text of the combination (numbers: those of the file)."""
     out = strip_markup(text, combo["events"], combo["hesitations"])
-    if is_empty(out, combo["events"]):
+    if is_empty(TAG_LANG_RE.sub(" ", out), combo["events"]):
         return ""                                    # nothing to transcribe
     if combo["case"] in ("lower_nopunct", "cased_nopunct"):
         out = strip_punctuation(out)
     if combo["case"] in ("lower_punct", "lower_nopunct"):
         out = out.lower()
-    if combo["language_tags"] and WORD_CHAR_RE.search(TAG_RE.sub(" ", out)):
+    if "inline_tags" in custom:                      # code-switching: a tag at each language change
+        if not combo["language_tags"]:
+            out = " ".join(TAG_LANG_RE.sub(" ", out).split())
+    elif combo["language_tags"] and WORD_CHAR_RE.search(TAG_RE.sub(" ", out)):
         out = f"<{custom['language']}> {out}"
     return out
 
 
-def prompt(rng, combo, number_format, language=None):
-    """The key-value prompt of the combination; number_format: digits or words (the file's); a
-    language with no case (UNCASED) gets no Lowercase line."""
-    if language in UNCASED:
-        constraints = {"events": "yes" if combo["events"] else "no",
-                       "disfluencies": "yes" if combo["hesitations"] else "no", "numbers": number_format,
-                       "language_tags": "yes" if combo["language_tags"] else "no", "language": "source"}
-        fields = kv_prompts.fields_of(constraints) + \
-            [("Punctuation", "no" if combo["case"] == "cased_nopunct" else "yes")]
-        return kv_prompts.compose(rng, "transcribe", fields, omit=("Lowercase",))
-    constraints = {"nocasepunc": NOCASEPUNC[combo["case"]], "events": "yes" if combo["events"] else "no",
-                   "disfluencies": "yes" if combo["hesitations"] else "no", "numbers": number_format,
-                   "language_tags": "yes" if combo["language_tags"] else "no", "language": "source"}
-    return kv_prompts.compose(rng, "transcribe", kv_prompts.fields_of(constraints))
+def prompt(rng, combo, number_format, custom=None):
+    """The key-value prompt of the combination; number_format: digits or words (the file's). A line
+    with a `target` is a translation (Task: translate, Language: <target>, Source language: <audio>
+    SOURCE_SHOWN of the time); a text language with no case (UNCASED) gets no Lowercase line."""
+    custom = custom or {}
+    target, uncased = custom.get("target"), text_language(custom) in UNCASED
+    fields = [("Punctuation", "no" if combo["case"] == "cased_nopunct" else "yes")] if uncased else \
+        kv_prompts.fields_of({"nocasepunc": NOCASEPUNC[combo["case"]]})
+    constraints = {"events": "yes" if combo["events"] else "no", "numbers": number_format,
+                   "language_tags": "yes" if combo["language_tags"] else "no"}
+    if target:
+        fields = [("Language", f"<{target}>")] + fields
+        if "languages" not in custom and rng.random() < SOURCE_SHOWN:   # code-switching: never one source
+            fields.append(("Source language", f"<{custom['language']}>"))
+    else:
+        constraints.update({"disfluencies": "yes" if combo["hesitations"] else "no", "language": "source"})
+    return kv_prompts.compose(rng, "translate" if target else "transcribe",
+                              fields + kv_prompts.fields_of(constraints), omit=("Lowercase",) if uncased else ())
 
 
 def check(text, combo, number_format, hesitation_words=(), number_analyse=None):
@@ -215,7 +231,7 @@ def check(text, combo, number_format, hesitation_words=(), number_analyse=None):
     hesitation_words: the written hesitations of the language (euh, hmm); number_analyse: text ->
     (some number in digits, some in words), clean_asr.py NumberFormat.analyse."""
     bad = []
-    body = re.sub(r"^<[a-z]{2,3}> ", "", text)
+    body = " ".join(TAG_LANG_RE.sub(" ", text).split())
     plain = TAG_RE.sub(" ", body)
     if combo["case"] in ("lower_punct", "lower_nopunct") and any(c.isupper() for c in plain):
         bad.append("uppercase")

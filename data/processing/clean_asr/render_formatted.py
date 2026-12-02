@@ -37,7 +37,7 @@ sys.path.insert(0, os.path.join(C.REPO_ROOT, "data", "contexts"))
 import kv_render  # noqa: E402
 
 
-EVAL_RE = re.compile(r"(dev|test)\b")
+EVAL_RE = re.compile(r"(dev|test)(_|\b)")       # dev, test, test_read
 
 
 def key(combo, fmt):
@@ -53,16 +53,20 @@ def copies_rule(spec):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("dataset_dir", help="formatted/<Dataset> (with full/)")
-    p.add_argument("--lang", required=True)
+    p.add_argument("--lang", help="the language of the texts, for the checks of the hesitations and "
+                   "numbers (none: not checked; code-switching, whose numbers build checked per clip)")
     p.add_argument("--copies", default="1,5:2,25:4", type=copies_rule)
     p.add_argument("--empty-fraction", type=float, default=0.1)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--examples", type=int, default=3)
+    p.add_argument("--language-tags", type=float, help="how often language tags are asked for "
+                   "(default: kv_render.WEIGHTS)")
     p.add_argument("--overwrite", action="store_true")
     args = p.parse_args()
 
-    hesitations = [form for form, _ in C.Disfluencies.forms(args.lang)]
-    fmt = C.NumberFormat(args.lang) if C.has_numbers_rules(args.lang) else None
+    weights = {**kv_render.WEIGHTS, **({"language_tags": args.language_tags} if args.language_tags is not None else {})}
+    hesitations = [form for form, _ in C.Disfluencies.forms(args.lang)] if args.lang else []
+    fmt = C.NumberFormat(args.lang) if args.lang and C.has_numbers_rules(args.lang) else None
     analyse = fmt.analyse if fmt else None
     out_dir = os.path.join(args.dataset_dir, "rendered")
     os.makedirs(out_dir, exist_ok=True)
@@ -87,14 +91,14 @@ def main():
                                                  for c in [kv_render.default_combination(d["custom"])] if c])
             render_file(args, out_dir, f"{name}_mixed", sources, words, 0.0, hesitations, analyse,
                         lambda rng, d, formats: kv_render.draw(rng, d["custom"], d["conversations"][-1]["value"],
-                                                               1, formats))
+                                                               1, formats, weights))
             continue
         empty_fraction = 1.0 if "_nonspeech" in name or "_silence" in name else args.empty_fraction
 
         def train_draw(rng, d, formats):
             n = kv_render.n_combinations(d["custom"], formats)
             return kv_render.draw(rng, d["custom"], d["conversations"][-1]["value"],
-                                  [k for start, k in args.copies if n >= start][-1], formats)
+                                  [k for start, k in args.copies if n >= start][-1], formats, weights)
         render_file(args, out_dir, name, sources, words, empty_fraction, hesitations, analyse, train_draw)
 
 
@@ -136,7 +140,7 @@ def render_file(args, out_dir, name, sources, words, empty_fraction, hesitations
                     continue
                 out = json.loads(json.dumps(rec))
                 audio = [t for t in out["conversations"] if t.get("type") == "audio"]
-                out["conversations"] = [{"from": "User", "value": kv_render.prompt(rng, combo, fmt_name, rec["custom"]["language"]),
+                out["conversations"] = [{"from": "User", "value": kv_render.prompt(rng, combo, fmt_name, rec["custom"]),
                                          "type": "text"}] + audio + \
                     [{"from": "Assistant", "value": out_text, "type": "text"}]
                 out["custom"] = {**rec["custom"], "combo": combo}

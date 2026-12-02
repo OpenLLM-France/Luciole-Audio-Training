@@ -22,6 +22,10 @@ conversion of every output text gets it right (one conversion from the source, n
 line mixing both formats in each file whose conversion makes it whole. No prompt is written: the
 renderer composes it. Arabic: no number rules, the digits file only.
 
+A translation (conf/ast.yaml, a dataset "<source>-<target>/<Dataset>") goes to
+<root>/<source>-<target>/formatted/<Dataset>/: its numbers are those of the target language, and
+`custom.target` names it (`language`: the audio's, that of the language tags).
+
 `custom`: dataset_name, language, events / hesitations ("annotated": an output keeps them and the
 filters have the one that handles them; "absent": an output keeps them but no filter handles them,
 read speech: the output is the base text, never computed; false: no output keeps them),
@@ -225,7 +229,7 @@ class Numbers:
         return out
 
 
-def build_file(path, outdir, chains, markers, cfg_line, lang, name, numbers, limit, stats):
+def build_file(path, outdir, chains, markers, cfg_line, lang, name, numbers, limit, stats, target=None):
     """One input file: its full lines, per number format, and its rejected lines."""
     base_name = os.path.splitext(os.path.basename(path))[0]
     outs = {f: open(os.path.join(outdir, f"{base_name}_{f}.jsonl.tmp"), "w", encoding="utf-8") for f in FORMATS}
@@ -260,7 +264,8 @@ def build_file(path, outdir, chains, markers, cfg_line, lang, name, numbers, lim
                 base = kept.get((False, False)) or first
                 rec = first.rec
                 src_numbers = numbers.source([t for t in texts.values() if t is not None])
-                custom = {"dataset_name": name, "language": lang, **has, "case": case_of(base),
+                custom = {"dataset_name": name, "language": lang, **({"target": target} if target else {}),
+                          **has, "case": case_of(base),
                           "numbers": "none" if src_numbers == "none" else src_numbers}
                 written = False
                 unavailable = [UNAVAILABLE_KEY[v] for v, t in texts.items() if t is None]
@@ -321,17 +326,28 @@ def main():
     cfg = C.load_config(args.config)
     root = os.path.expandvars(cfg["root"])
     blocks, seed = cfg.get("blocks") or {}, cfg.get("seed", 0)
-    lang = (cfg.get("compositional") or {}).get("audio_language") or os.path.splitext(os.path.basename(args.config))[0]
-    numbers = Numbers(lang)
-    out_root = os.path.abspath(args.out or os.path.join(root, "formatted"))
+    config_lang = (cfg.get("compositional") or {}).get("audio_language") \
+        or os.path.splitext(os.path.basename(args.config))[0]
+    number_rules = {}
     for name in args.datasets:
         d = cfg["datasets"][name]
+        if "/" in name:                     # a translation, "<source>-<target>/<Dataset>" (conf/ast.yaml)
+            pair, ds = name.split("/", 1)
+            lang, target = pair.split("-")
+            out_dir = os.path.join(os.path.abspath(args.out), name) if args.out else \
+                os.path.join(root, pair, "formatted", ds)
+        else:
+            lang, target = config_lang, None
+            out_dir = os.path.join(os.path.abspath(args.out or os.path.join(root, "formatted")), name)
+        if (target or lang) not in number_rules:
+            number_rules[target or lang] = Numbers(target or lang)
+        numbers = number_rules[target or lang]
         outputs = d.get("outputs") or ["base"]
         inputs = d["input"] if isinstance(d["input"], list) else [d["input"]]
         paths = sorted({q for pat in inputs for q in glob.glob(os.path.join(root, pat))})
         paths = [q for q in paths if not any(x in os.path.basename(q) for x in args.skip)
                  and (args.only is None or args.only in os.path.basename(q))]
-        full_dir = os.path.join(out_root, name, "full")
+        full_dir = os.path.join(out_dir, "full")
         if not args.overwrite:
             done = [q for q in paths if os.path.exists(os.path.join(
                 full_dir, os.path.splitext(os.path.basename(q))[0] + "_digits.jsonl"))]
@@ -342,7 +358,7 @@ def main():
             continue
         os.makedirs(full_dir, exist_ok=True)
         specs = finish_first(list(C.resolve_filters(d["filters"], blocks)), blocks)
-        specs, paths, extra = source_copy(specs, paths, root, os.path.join(out_root, name, "source"), False)
+        specs, paths, extra = source_copy(specs, paths, root, os.path.join(out_dir, "source"), False)
         ctx = {"tag_tables": cfg.get("tag_tables", {}), "tags": cfg.get("tags", []),
                "extra_lengths": C._read_lengths(extra)}
         dctx = {**ctx, "dataset": name, "inputs": paths, "root": root}
@@ -362,7 +378,7 @@ def main():
         for path in paths:
             stats = Counter()
             ex = build_file(path, full_dir, chains, markers, (seed, d.get("nocasepunc", False), d.get("lowercase", False)),
-                            lang, name, numbers, args.limit, stats)
+                            lang, name, numbers, args.limit, stats, target)
             base_name = os.path.splitext(os.path.basename(path))[0]
             json.dump(dict(stats), open(os.path.join(full_dir, f"{base_name}_stats.json"), "w"), indent=1)
             print(f"{name}/{base_name}: {dict(stats)}")
