@@ -1941,14 +1941,15 @@
 # TEXT-ONLY INSTRUCTION / CHAT — 2%   [289 784 rows, en]
 # No audio turn. Anti-forgetting regulariser for the LLM's text
 # instruction-following and multi-turn chat, not a knowledge source.
+# Commented because we won't be chatting with the model
 # ============================================================
-- type: group
-  tags: {task: text_only, lang: en}
-  weight: 0.02
-  input_cfg:
-    - type: multimodal_conversation
-      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/text_only/en/nemotron_posttraining_v3_chat_chat/train.jsonl # 210 399 rows
-      tags: {sub_task: chat}
-    - type: multimodal_conversation
-      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/text_only/en/nemotron_posttraining_v3_chat_instruction_following/train.jsonl # 79 385 rows
-      tags: {sub_task: instruction_following}
+# - type: group
+#   tags: {task: text_only, lang: en}
+#   weight: 0.02
+#   input_cfg:
+#     - type: multimodal_conversation
+#       manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/text_only/en/nemotron_posttraining_v3_chat_chat/train.jsonl # 210 399 rows
+#       tags: {sub_task: chat}
+#     - type: multimodal_conversation
+#       manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/text_only/en/nemotron_posttraining_v3_chat_instruction_following/train.jsonl # 79 385 rows
+#       tags: {sub_task: instruction_following}
