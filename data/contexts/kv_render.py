@@ -39,13 +39,13 @@ CASES_OF = {"cased_punct": CASES, "lower_punct": ("lower_punct", "lower_nopunct"
 # how often the value that is not the default is asked for (Events / Hesitations: yes, Digits: no),
 # by what the line has (status()): present, absent_line (the dataset annotates it, not in this line:
 # asking for it teaches the model not to make it up), absent_dataset (never annotated, read speech)
-WEIGHTS = {"case": {"cased_punct": 0.6, "lower_punct": 0.1, "lower_nopunct": 0.1, "cased_nopunct": 0.1},
-           "language_tags": 0.2,
-           "events": {"present": 0.66, "absent_line": 0.33, "absent_dataset": 0.01},
-           "hesitations": {"present": 0.66, "absent_line": 0.33, "absent_dataset": 0.01},
-           "words": {"present": 0.33, "absent_line": 0.2},
-           "diarization": {"both": 0.34, "transcript": 0.33, "timestamps": 0.33},
-           "language_name": 0.33}
+WEIGHTS = {"case": {"cased_punct": 0.8, "lower_punct": 0.05, "lower_nopunct": 0.05, "cased_nopunct": 0.05},
+           "language_tags": {"switch": 0.5, "same": 0.1},
+           "events": {"present": 0.7, "absent_line": 0.4, "absent_dataset": 0.01},
+           "hesitations": {"present": 0.7, "absent_line": 0.4, "absent_dataset": 0.01},
+           "words": {"present": 0.25, "absent_line": 0.25},
+           "diarization": {"both": 0.25, "transcript": 0.5, "timestamps": 0.25},
+           "language_name": 0.25}
 # languages with no case: the case axis is the punctuation only (cased_punct / cased_nopunct, each
 # with the weight of its lowercase twin added), no Lowercase line in the prompts
 UNCASED = {"ar"}
@@ -125,7 +125,9 @@ def n_combinations(custom, formats=("digits",)):
 
 def status(custom, text, axis):
     """present, absent_line or absent_dataset: what the line has of events, hesitations or words
-    (numbers)."""
+    (numbers); switch or same for language_tags: the full text tags several languages or not."""
+    if axis == "language_tags":
+        return "switch" if len({t.strip() for t in TAG_LANG_RE.findall(text)}) > 1 else "same"
     if axis == "words":
         return "absent_line" if custom.get("numbers", "none") == "none" else "present"
     if not annotated(custom, axis):

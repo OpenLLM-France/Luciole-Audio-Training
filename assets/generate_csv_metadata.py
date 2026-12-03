@@ -468,7 +468,7 @@ def main():
             if DATA_FOLDER:
                 path = path.replace("${oc.env:DATA_FOLDER}", DATA_FOLDER)
             p = Path(path)
-            name = p.parent.name
+            name = p.parent.parent.name if p.parent.name == "rendered" else p.parent.name   # formatted/<Dataset>/rendered/
             stem = p.stem
             split = "train" if stem.startswith("train") else stem
             note = []
