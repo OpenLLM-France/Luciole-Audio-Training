@@ -134,6 +134,7 @@ def _remap_llm_trunk(state_dict: dict[str, torch.Tensor]) -> dict[str, torch.Ten
 PORTABLE_REFS = {
     "Luciole-1B-Instruct-1.1": "OpenLLM-France/Luciole-1B-Instruct-1.1",
     "Luciole-8B-Instruct-1.1": "OpenLLM-France/Luciole-8B-Instruct-1.1",
+    "Luciole-23B-Instruct-1.1": "OpenLLM-France/Luciole-23B-Instruct-1.1",
     "parakeet-tdt-0.6b-v3": "nvidia/parakeet-tdt-0.6b-v3",
     "nemotron-3.5-asr-streaming-0.6b": "nvidia/nemotron-3.5-asr-streaming-0.6b",
 }
@@ -252,6 +253,113 @@ def _detect_vllm_architecture(model_cfg: dict) -> str:
     return "NeMoSpeechLMForConditionalGeneration"
 
 
+MESSAGE_SLOT = "|message|"
+
+
+def _jinja_str(text: str) -> str:
+    """Jinja string literal for ``text`` (JSON escaping is valid Jinja escaping)."""
+    return json.dumps(text, ensure_ascii=False)
+
+
+def chat_template_from_prompt_format(prompt_format: str | None, bos_token: str | None,
+                                     eos_token: str | None) -> str | None:
+    """Jinja chat template that renders a conversation the way training did.
+
+    Training never goes through the backbone's chat template: the SALM dataloader renders each
+    conversation with the NeMo PromptFormatter named by ``model.prompt_format``. The exported
+    ``tokenizer_config.json`` must reproduce that rendering, or vLLM / ``apply_chat_template``
+    serve the model a prompt it never saw (e.g. the backbone's default system prompt).
+
+    Mirrors ``PromptFormatter.encode_dialog`` (optional BOS, preamble, one template per role,
+    inference prefix as the generation prompt, optional EOS after a final output turn) and
+    ``default_multimodal_conversation_prompt_format_fn``, which joins consecutive same-role turns
+    with a space. A role absent from the formatter's TEMPLATE (e.g. ``system`` for ``qwen``) was
+    never seen in training and raises an error at render time.
+
+    Returns None when the formatter cannot be expressed as a template: unknown or missing
+    ``prompt_format``, an ``encode_dialog`` override (``qwen3``, ``nemotron_nano_v3``: random
+    ``/no_think`` insertion...), or a role with slots other than ``message``.
+    """
+    from nemo.collections.common.prompts import PromptFormatter
+
+    if not prompt_format:
+        return None
+    try:
+        cls = PromptFormatter.resolve(prompt_format)
+    except RuntimeError:
+        return None
+    if cls.encode_dialog is not PromptFormatter.encode_dialog:
+        return None
+
+    role_parts = {}
+    for role in cls.get_roles():
+        if role == "preamble":
+            continue
+        template = cls.get_template(role)
+        if set(cls.get_slots(role)) != {"message"} or template.count(MESSAGE_SLOT) != 1:
+            return None
+        prefix, suffix = template.split(MESSAGE_SLOT)
+        if "|bos|" in prefix:
+            if bos_token is None:
+                return None
+            prefix = prefix.replace("|bos|", bos_token)
+        if "|eos|" in suffix:
+            if eos_token is None:
+                return None
+            suffix = suffix.replace("|eos|", eos_token)
+        role_parts[role] = (prefix, suffix)
+
+    head = ""
+    if cls.INSERT_BOS:
+        if bos_token is None:
+            return None
+        head += bos_token
+    if "preamble" in cls.TEMPLATE:
+        head += cls.get_template("preamble")
+
+    roles = ", ".join(role_parts)
+    lines = [
+        "{#- Rendering of the NeMo prompt format '" + prompt_format + "' used in training. -#}",
+        "{%- if messages | length == 0 %}{{ raise_exception('Empty conversation.') }}{% endif %}",
+    ]
+    if head:
+        lines.append("{{- " + _jinja_str(head) + " }}")
+    lines += [
+        "{%- for message in messages %}",
+        "    {%- if message['content'] is string %}",
+        "        {%- set content = message['content'] %}",
+        "    {%- else %}",
+        "        {%- set content = message['content'] | selectattr('type', 'equalto', 'text')"
+        " | map(attribute='text') | join(' ') %}",
+        "    {%- endif %}",
+        "    {%- set opens = loop.first or loop.previtem['role'] != message['role'] %}",
+        "    {%- set closes = loop.last or loop.nextitem['role'] != message['role'] %}",
+    ]
+    for i, (role, (prefix, suffix)) in enumerate(role_parts.items()):
+        lines.append(("    {%- if" if i == 0 else "    {%- elif") + f" message['role'] == {_jinja_str(role)} %}}")
+        lines.append("        {{- (" + _jinja_str(prefix) + " if opens else ' ') + content"
+                     " + (" + _jinja_str(suffix) + " if closes else '') }}")
+    lines += [
+        "    {%- else %}",
+        "        {{- raise_exception('Role \"' + message['role'] + '\" was not seen in training"
+        f" (prompt_format={prompt_format}); supported roles: {roles}.') }}}}",
+        "    {%- endif %}",
+        "{%- endfor %}",
+        "{%- if add_generation_prompt %}",
+    ]
+    if cls.INFERENCE_PREFIX:
+        lines.append("    {{- " + _jinja_str(cls.INFERENCE_PREFIX) + " }}")
+    if cls.INSERT_EOS:
+        if eos_token is None:
+            return None
+        lines += [
+            "{%- elif messages[-1]['role'] == " + _jinja_str(cls.OUTPUT_ROLE) + " %}",
+            "    {{- " + _jinja_str(eos_token) + " }}",
+        ]
+    lines.append("{%- endif %}")
+    return "\n".join(lines) + "\n"
+
+
 def prepare_for_vllm(output_dir: str, model_cfg: dict) -> None:
     """Patch a saved checkpoint to be vLLM-ready.
 
@@ -293,7 +401,7 @@ def prepare_for_vllm(output_dir: str, model_cfg: dict) -> None:
     config["audio_locator_tag"] = audio_token
     config_path.write_text(json.dumps(config, indent=2) + "\n")
 
-    # 2. Save tokenizer (backbone chat_template carries over via save_pretrained)
+    # 2. Save tokenizer; its chat_template is replaced below by the training prompt format.
     existing = [
         f.name
         for f in output_dir.iterdir()
@@ -315,6 +423,18 @@ def prepare_for_vllm(output_dir: str, model_cfg: dict) -> None:
         if jinja_from_file.strip():
             tok_cfg["chat_template"] = jinja_from_file
         jinja_file.unlink()
+    prompt_format = model_cfg.get("prompt_format")
+    train_template = chat_template_from_prompt_format(prompt_format, tok.bos_token, tok.eos_token)
+    if train_template is not None:
+        tok_cfg["chat_template"] = train_template
+        print(f"[to_hf] chat_template = training prompt format '{prompt_format}' (backbone template dropped)")
+    else:
+        LOG.warning(
+            "prompt_format=%r cannot be rendered as a chat template; the backbone's chat_template "
+            "is kept and may NOT match the training prompt (default system prompt, thinking tags...). "
+            "Check it before serving with vLLM.",
+            prompt_format,
+        )
     # Normalize to dict form; transformers writes a list which HF loaders reject.
     tok_cfg["extra_special_tokens"] = {"audio_token": audio_token}
     # Some NeMo containers save a proprietary ``TokenizersBackend`` class
