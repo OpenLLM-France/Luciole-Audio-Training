@@ -1,4 +1,4 @@
-# Text cleaning of the French ASR manifests (audit: data/asr_fr_text_audit.md).
+# Text cleaning of the French ASR manifests (audit: data/tmp_asr_fr_text_audit.md, not versioned).
 #   python data/processing/clean_asr/clean_asr.py data/processing/clean_asr/conf/fr.yaml --datasets ESLO [--dry-run --limit 10000]
 #
 # A dataset is:
@@ -279,7 +279,7 @@ datasets:
               fix_punctuation, french_typography]
 
   PxSLU:
-    input: context/PxSLU/train_recasepunc.jsonl
+    input: [context/PxSLU/train.jsonl, context/PxSLU/dev.jsonl, context/PxSLU/test.jsonl]
     output: clean/PxSLU
     outputs: [base, disfluencies]  # 2 % of lines with euh / hmm
     filters: [fix_mixed_case, speech_rate, disfluency_model, normalize_spacing, fix_punctuation,

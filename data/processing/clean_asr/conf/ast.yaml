@@ -2,8 +2,9 @@
 #   python data/processing/clean_asr/clean_asr.py data/processing/clean_asr/conf/ast.yaml --datasets fr-en/CoVoST [--dry-run --limit 10000]
 # The filters work on the Assistant turn, so they follow the TARGET language of the pair. One output
 # per dataset (base: no event tags), and an events output on Multilingual_TEDx (the [tags] of its
-# subtitles kept, every prompt asking for them), with the [silence] lines of build_silence.py --task ast
-# in its inputs (clean/<Dataset>/intermediate/train_silence.jsonl: tag stripped in base, alone lines dropped). The prompts are composed for the pair of the dataset's name (data/contexts/compose_ast_prompts.py).
+# subtitles kept, every prompt asking for them), with the [silence] / [noise] / [music] lines of build_silence.py and
+# build_nonspeech.py --task ast in its inputs (clean/<Dataset>/intermediate/train_nonspeech.jsonl: tags stripped in base,
+# the "alone" lines kept with an empty text). The prompts are composed for the pair of the dataset's name (data/contexts/compose_ast_prompts.py).
 # No disfluencies nor fix_punctuation: a translation has no hesitations, and its punctuation is not
 # a recase model's. No add_final_period on TEDx (subtitle pieces), on Arabic targets (it does not know "؟")
 # nor on Portuguese sources (single words, as in pt.yaml). Each dataset lists the filters that change something.
@@ -97,7 +98,7 @@ datasets:
     output: es-en/clean/CoVoST
     filters: [drop_translation_junk, drop_other_scripts, add_final_period, speech_rate, finish]
   es-en/Multilingual_TEDx:
-    input: [es-en/context/Multilingual_TEDx/train.jsonl, es-en/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, es-en/context/Multilingual_TEDx/dev.jsonl, es-en/context/Multilingual_TEDx/test.jsonl]
+    input: [es-en/context/Multilingual_TEDx/train.jsonl, es-en/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, es-en/context/Multilingual_TEDx/dev.jsonl, es-en/context/Multilingual_TEDx/test.jsonl]
     output: es-en/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish]
@@ -110,7 +111,7 @@ datasets:
     output: fr-en/clean/CommonVoiceFR2EN
     filters: [drop_translation_junk, drop_bracket_placeholders, drop_other_scripts, add_final_period, speech_rate, finish]
   fr-en/Multilingual_TEDx:
-    input: [fr-en/context/Multilingual_TEDx/train.jsonl, fr-en/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, fr-en/context/Multilingual_TEDx/dev.jsonl, fr-en/context/Multilingual_TEDx/test.jsonl]
+    input: [fr-en/context/Multilingual_TEDx/train.jsonl, fr-en/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, fr-en/context/Multilingual_TEDx/dev.jsonl, fr-en/context/Multilingual_TEDx/test.jsonl]
     output: fr-en/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish]
@@ -119,7 +120,7 @@ datasets:
     output: it-en/clean/CoVoST
     filters: [drop_translation_junk, add_final_period, speech_rate, finish]
   it-en/Multilingual_TEDx:
-    input: [it-en/context/Multilingual_TEDx/train.jsonl, it-en/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, it-en/context/Multilingual_TEDx/dev.jsonl, it-en/context/Multilingual_TEDx/test.jsonl]
+    input: [it-en/context/Multilingual_TEDx/train.jsonl, it-en/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, it-en/context/Multilingual_TEDx/dev.jsonl, it-en/context/Multilingual_TEDx/test.jsonl]
     output: it-en/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish]
@@ -128,7 +129,7 @@ datasets:
     output: pt-en/clean/CoVoST
     filters: [drop_translation_junk, speech_rate, finish]
   pt-en/Multilingual_TEDx:
-    input: [pt-en/context/Multilingual_TEDx/train.jsonl, pt-en/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, pt-en/context/Multilingual_TEDx/dev.jsonl, pt-en/context/Multilingual_TEDx/test.jsonl]
+    input: [pt-en/context/Multilingual_TEDx/train.jsonl, pt-en/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, pt-en/context/Multilingual_TEDx/dev.jsonl, pt-en/context/Multilingual_TEDx/test.jsonl]
     output: pt-en/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish]
@@ -139,17 +140,17 @@ datasets:
     output: fr-es/clean/CommonVoiceFR2ES
     filters: [drop_translation_junk, drop_bracket_placeholders, drop_other_scripts, add_final_period, speech_rate, finish]
   fr-es/Multilingual_TEDx:
-    input: [fr-es/context/Multilingual_TEDx/train.jsonl, fr-es/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, fr-es/context/Multilingual_TEDx/dev.jsonl, fr-es/context/Multilingual_TEDx/test.jsonl]
+    input: [fr-es/context/Multilingual_TEDx/train.jsonl, fr-es/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, fr-es/context/Multilingual_TEDx/dev.jsonl, fr-es/context/Multilingual_TEDx/test.jsonl]
     output: fr-es/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish]
   it-es/Multilingual_TEDx:
-    input: [it-es/context/Multilingual_TEDx/train.jsonl, it-es/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, it-es/context/Multilingual_TEDx/dev.jsonl, it-es/context/Multilingual_TEDx/test.jsonl]
+    input: [it-es/context/Multilingual_TEDx/train.jsonl, it-es/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, it-es/context/Multilingual_TEDx/dev.jsonl, it-es/context/Multilingual_TEDx/test.jsonl]
     output: it-es/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish]
   pt-es/Multilingual_TEDx:
-    input: [pt-es/context/Multilingual_TEDx/train.jsonl, pt-es/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, pt-es/context/Multilingual_TEDx/dev.jsonl, pt-es/context/Multilingual_TEDx/test.jsonl]
+    input: [pt-es/context/Multilingual_TEDx/train.jsonl, pt-es/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, pt-es/context/Multilingual_TEDx/dev.jsonl, pt-es/context/Multilingual_TEDx/test.jsonl]
     output: pt-es/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish]
@@ -172,7 +173,7 @@ datasets:
     output: es-fr/clean/CommonVoiceES2FR
     filters: [drop_translation_junk, drop_bracket_placeholders, drop_other_scripts, add_final_period, speech_rate, finish_fr]
   es-fr/Multilingual_TEDx:
-    input: [es-fr/context/Multilingual_TEDx/train.jsonl, es-fr/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, es-fr/context/Multilingual_TEDx/dev.jsonl, es-fr/context/Multilingual_TEDx/test.jsonl]
+    input: [es-fr/context/Multilingual_TEDx/train.jsonl, es-fr/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, es-fr/context/Multilingual_TEDx/dev.jsonl, es-fr/context/Multilingual_TEDx/test.jsonl]
     output: es-fr/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish_fr]
@@ -191,7 +192,7 @@ datasets:
 
   # --- target it ----------------------------------------------------------------------
   es-it/Multilingual_TEDx:
-    input: [es-it/context/Multilingual_TEDx/train.jsonl, es-it/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, es-it/context/Multilingual_TEDx/dev.jsonl, es-it/context/Multilingual_TEDx/test.jsonl]
+    input: [es-it/context/Multilingual_TEDx/train.jsonl, es-it/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, es-it/context/Multilingual_TEDx/dev.jsonl, es-it/context/Multilingual_TEDx/test.jsonl]
     output: es-it/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish]
@@ -208,7 +209,7 @@ datasets:
 
   # --- target pt ----------------------------------------------------------------------
   es-pt/Multilingual_TEDx:
-    input: [es-pt/context/Multilingual_TEDx/train.jsonl, es-pt/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, es-pt/context/Multilingual_TEDx/dev.jsonl, es-pt/context/Multilingual_TEDx/test.jsonl]
+    input: [es-pt/context/Multilingual_TEDx/train.jsonl, es-pt/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, es-pt/context/Multilingual_TEDx/dev.jsonl, es-pt/context/Multilingual_TEDx/test.jsonl]
     output: es-pt/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish]
@@ -217,7 +218,7 @@ datasets:
     output: fr-pt/clean/CommonVoiceFR2PT
     filters: [drop_translation_junk, drop_bracket_placeholders, drop_other_scripts, add_final_period, speech_rate, finish]
   fr-pt/Multilingual_TEDx:
-    input: [fr-pt/context/Multilingual_TEDx/train.jsonl, fr-pt/clean/Multilingual_TEDx/intermediate/train_silence.jsonl, fr-pt/context/Multilingual_TEDx/dev.jsonl, fr-pt/context/Multilingual_TEDx/test.jsonl]
+    input: [fr-pt/context/Multilingual_TEDx/train.jsonl, fr-pt/clean/Multilingual_TEDx/intermediate/train_nonspeech.jsonl, fr-pt/context/Multilingual_TEDx/dev.jsonl, fr-pt/context/Multilingual_TEDx/test.jsonl]
     output: fr-pt/clean/Multilingual_TEDx
     outputs: [base, events]
     filters: [tedx_markers, speech_rate, events, finish]

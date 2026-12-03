@@ -40,6 +40,13 @@
       "values": {},
       "required": [],
       "unset_shown": ["Language name"]
+    },
+    "verify speaker": {
+      "doc": "two clips: yes when one person speaks in both, else no",
+      "keys": [],
+      "values": {},
+      "required": [],
+      "unset_shown": []
     }
   },
   "axes": {

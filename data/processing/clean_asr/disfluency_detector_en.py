@@ -25,10 +25,10 @@ most reliable on running transcripts of spontaneous speech, which is its intende
 
 Examples
 --------
-    python3 remove_disfluencies_en.py "i think i think the the boy is um running to the park"
+    python3 disfluency_detector_en.py "i think i think the the boy is um running to the park"
     # I think the boy is running to the park
 
-    python3 remove_disfluencies_en.py transcript.txt -o transcript.clean.txt
+    python3 disfluency_detector_en.py transcript.txt -o transcript.clean.txt
 """
 
 import os

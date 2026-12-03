@@ -23,6 +23,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import zlib
 from collections import Counter, defaultdict
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -51,12 +52,13 @@ EPITRAN_CODES = {
 
 
 def load_rules(contexts_dir: Path, lang: str):
-    """Load [regex, replacement] substitution rules for ``lang`` from respell_rules.json."""
+    """Load [regex, replacement(, share)] substitution rules for ``lang`` from respell_rules.json.
+    ``share`` (default 1) is the fraction of words the rule may respell, see RespellEngine._rule_allowed."""
     path = contexts_dir / "respell_rules.json"
     if not path.exists():
         return []
     data = json.loads(path.read_text(encoding="utf-8"))
-    return [(re.compile(pattern), repl) for pattern, repl in data.get(lang, [])]
+    return [(re.compile(rule[0]), rule[1], float(rule[2]) if len(rule) > 2 else 1.0) for rule in data.get(lang, [])]
 
 
 def load_lexicon(contexts_dir: Path, lang: str) -> dict[str, list[str]]:
@@ -229,23 +231,41 @@ class RespellEngine:
         variant = "".join(out)
         return variant if variant != token else None
 
+    @staticmethod
+    def _rule_allowed(word: str, pattern: str, share: float) -> bool:
+        """Whether a rule of this ``share`` may respell ``word``: a fixed draw per (word, rule), so the
+        repeated attempts of ``variants`` cannot bring a rare rule back on every word ("Paris" ->
+        "Parys" on 1 word in 5 with share 0.2, not on all of them)."""
+        if share >= 1.0:
+            return True
+        return zlib.crc32(f"{word}\t{pattern}".encode()) < share * 2**32
+
     def _rules_token(self, token: str) -> str | None:
         if not self.rules:
             return None
         low = token.lower()
         # All possible single substitutions (match span + replacement), then apply exactly one.
-        # In an acronym region (all-caps span), only keep single-letter replacements, so the result
-        # stays a clean acronym (COVID -> KOVID), never a mixed/expanded form (COVID -> QuOVID/QUOVID).
+        # In an acronym region (the span and a neighbour letter all-caps), only keep single-letter
+        # replacements, so the result stays a clean acronym (COVID -> KOVID), never a mixed/expanded
+        # form (COVID -> QuOVID/QUOVID). The capital of a plain word is no acronym ("Hernández").
         matches = [
             (m.start(), m.end(), repl)
-            for pattern, repl in self.rules
+            for pattern, repl, share in self.rules
+            if self._rule_allowed(low, pattern.pattern, share)
             for m in pattern.finditer(low)
-            if not (token[m.start() : m.end()].isupper() and len(repl) != 1)
+            if not (token[max(0, m.start() - 1) : m.end() + 1].isupper() and len(repl) != 1)
         ]
         if not matches:
             return None
         start, end, repl = self.rng.choice(matches)
-        variant = token[:start] + _apply_case(token[start:end], repl) + token[end:]
+        span = token[start:end]
+        if token[max(0, start - 1) : end + 1].isupper():
+            cased = _apply_case(span, repl)
+        else:  # leading capital only: "Canada" -> "Quanada"
+            cased = repl[:1].upper() + repl[1:] if span[:1].isupper() else repl
+        variant = token[:start] + cased + token[end:]
+        if start == 0 and not repl and token[:1].isupper():
+            variant = variant[:1].upper() + variant[1:]  # deleted initial: "Hernández" -> "Ernández"
         return variant if variant != token else None
 
     def _respell_token(self, token: str) -> str | None:

@@ -1342,7 +1342,9 @@ class SpeechRate(Filter):
     """Drop lines whose text cannot match the audio: audio shorter than `min_duration`, more
     than `max_wps` words per second ("très bien" in 0.16 s), or less than `min_wps` on the audio the words must cover, when it
     is longer than `min_wps_duration` ("C'est enregistré." on 20 s: speech left out). An event
-    tag stands for at most `max_tag_seconds` of audio ("[applause] Merci." on 190 s is dropped).
+    tag stands for at most `max_tag_seconds` of audio ("[applause] Merci." on 190 s is dropped);
+    a build_nonspeech.py line gives its speech length instead (custom.nonspeech.speech_seconds:
+    "[music] Oui. [music]" on 40 s, 0.6 s of speech, is kept).
     With `median_ratio` (null: off), the low bound is also the dataset's median rate / `median_ratio`
     (Yodas: 2.76 / 4 = 0.69 w/s), so a fast dataset drops more than one read slowly (CommonVoice 1.93).
     With `max_ratio` (null: off), the high bound is the median * `max_ratio` instead of `max_wps`.
@@ -1378,7 +1380,9 @@ class SpeechRate(Filter):
         if not duration:
             return None
         words = count_words(s.text)
-        spoken = duration - self.max_tag_seconds * len(TAG_RE.findall(s.text))
+        speech_seconds = ((s.rec.get("custom") or {}).get("nonspeech") or {}).get("speech_seconds")
+        spoken = speech_seconds if speech_seconds is not None else \
+            duration - self.max_tag_seconds * len(TAG_RE.findall(s.text))
         return words / duration, spoken, words / spoken if spoken > 0 else float("inf"), duration
 
     def _dataset_median(self, n_lines):

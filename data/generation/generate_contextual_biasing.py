@@ -132,10 +132,12 @@ import random
 import re
 import shutil
 import sys
+import unicodedata
 from bisect import bisect_left
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import lru_cache
 from itertools import accumulate
 from pathlib import Path
 
@@ -345,6 +347,9 @@ class _Stats:
     present_spell: Counter = field(default_factory=Counter)
     absent_spell: Counter = field(default_factory=Counter)
     lang_prompts: dict = field(default_factory=lambda: defaultdict(set))  # detected lang -> distinct prompts
+    n_confusable_lines: int = 0  # lines whose list holds at least one confusable distractor
+    n_confusables: int = 0  # confusable distractors listed, over all lines
+    confusable_examples: list = field(default_factory=list)  # (spoken word, listed confusable), first ones
 
     @property
     def mean_list_size(self) -> float:
@@ -372,6 +377,10 @@ class _Stats:
         self.used_distractor.update(other.used_distractor)
         self.present_spell.update(other.present_spell)
         self.absent_spell.update(other.absent_spell)
+        self.n_confusable_lines += other.n_confusable_lines
+        self.n_confusables += other.n_confusables
+        room = CONFUSABLE_EXAMPLES - len(self.confusable_examples)
+        self.confusable_examples.extend(other.confusable_examples[: max(room, 0)])
         for lang, prompts in other.lang_prompts.items():
             current = self.lang_prompts[lang]
             for prompt in prompts:
@@ -853,6 +862,32 @@ def extract_collocations(
     return pool
 
 
+def trim_collocations(pool, word_pool_keys, entity_keys, stopwords):
+    """Drop function words at the edges of collocations ("of photosynthesis" -> dropped, a single
+    word; "the immune system" -> "immune system"). A trimmed collocation must keep a rare pool word
+    and not duplicate another phrase. Returns (pool, number trimmed)."""
+    kept: dict[str, HotwordEntry] = {}
+    n_trimmed = 0
+    for entry in pool:
+        toks = entry.key.split(" ")
+        lo, hi = 0, len(toks)
+        while hi - lo >= 2 and toks[lo] in stopwords:
+            lo += 1
+        while hi - lo >= 2 and toks[hi - 1] in stopwords:
+            hi -= 1
+        if (lo, hi) != (0, len(toks)):
+            n_trimmed += 1
+            toks = toks[lo:hi]
+            if len(toks) < 2 or not any(t in word_pool_keys for t in toks):
+                continue
+            entry.key = " ".join(toks)
+            entry.surface = slice_surface(entry.surface, lo, hi)
+        if entry.key in entity_keys or entry.key in kept:
+            continue
+        kept[entry.key] = entry
+    return list(kept.values()), n_trimmed
+
+
 def count_phrase_frequencies(
     paths, phrase_by_len: dict[int, set], anon_patterns, garbage_patterns
 ) -> tuple[Counter, Counter, dict]:
@@ -889,6 +924,54 @@ def count_phrase_frequencies(
     return counts, doc_counts, surfaces
 
 
+# Elided function words, split off by the tokenizer ("l'Europe" -> "l", "europe"), trimmed like stopwords.
+ELIDED_FUNCTION_WORDS = {
+    "fr": {"l", "d", "j", "qu", "n", "s", "c", "m", "t", "jusqu", "lorsqu", "puisqu", "quoiqu"},
+    "it": {"l", "dell", "all", "dall", "nell", "sull", "coll", "un", "quell", "quest"},
+}
+
+
+def edge_function_words(contexts_dir: Path, lang: str) -> set[str]:
+    """Stopwords of ``lang`` plus its elided forms, for trimming phrase edges."""
+    return load_stopwords(contexts_dir, lang) | ELIDED_FUNCTION_WORDS.get(lang, set())
+
+
+def trim_edge_stopwords(key: tuple, surfaces: Counter, stopwords: set[str]) -> tuple[int, int]:
+    """Token range [lo, hi) of ``key`` without the function words at its edges that are written
+    lower-case in most occurrences ("en France", "the United States"); a capitalised one is part of
+    the name ("Le Havre", "La Paz") and stays. Surfaces are the phrase's occurrences with counts."""
+    split = [([m.group(0) for m in WORD_RE.finditer(surf)], c) for surf, c in surfaces.items()]
+    split = [(toks, c) for toks, c in split if len(toks) == len(key)]
+    total = sum(c for _, c in split)
+
+    def lower_case(i: int) -> bool:
+        return not total or sum(c for toks, c in split if toks[i].islower()) / total >= 0.5
+
+    lo, hi = 0, len(key)
+    while hi - lo >= 2 and key[lo] in stopwords and lower_case(lo):
+        lo += 1
+    while hi - lo >= 2 and key[hi - 1] in stopwords and lower_case(hi - 1):
+        hi -= 1
+    return lo, hi
+
+
+def slice_surface(surface: str, lo: int, hi: int) -> str:
+    """Tokens [lo, hi) of ``surface`` with their original gaps ("Côte d'Ivoire" keeps its apostrophe)."""
+    spans = [(m.start(), m.end()) for m in WORD_RE.finditer(surface)]
+    if hi > len(spans) or lo >= hi:
+        return surface
+    return surface[spans[lo][0] : spans[hi - 1][1]]
+
+
+def cased_share(surfaces: Counter) -> float:
+    """Share of occurrences with a capital past the first letter ("Freebox Delta", "CERN"), so a
+    sentence-initial capital alone ("Parce que") does not count."""
+    total = sum(surfaces.values())
+    if not total:
+        return 1.0
+    return sum(c for surf, c in surfaces.items() if surf[1:] != surf[1:].lower()) / total
+
+
 def present_pool_keys(text: str, pool_by_key: dict[str, HotwordEntry], phrase_by_len: dict[int, set]) -> set[str]:
     """Pool hotwords (words and phrases) spoken in ``text`` (case-insensitive)."""
     toks = lower_tokens(text)
@@ -899,6 +982,184 @@ def present_pool_keys(text: str, pool_by_key: dict[str, HotwordEntry], phrase_by
             if window in keyset:
                 present.add(" ".join(window))
     return present
+
+
+CONFUSABLE_MIN_LEN = 5  # shorter words have too many neighbours to make a meaningful near-miss
+CONFUSABLE_EXAMPLES = 40  # (spoken word, confusable) pairs kept for the README
+
+
+_DOUBLE_CONSONANT_RE = re.compile(r"([^aeiou\W\d])\1+")
+
+
+def confusion_form(text: str) -> str:
+    """Lower-cased form without accents, punctuation or doubled consonants, for spelling distance
+    (doubled vowels stay: "beet" and "bet" are different words)."""
+    s = unicodedata.normalize("NFKD", text.lower())
+    s = "".join(ch for ch in s if ch == " " or (ch.isalnum() and not unicodedata.combining(ch)))
+    return _DOUBLE_CONSONANT_RE.sub(r"\1", " ".join(s.split()))
+
+
+@lru_cache(maxsize=None)
+def flat_form(text: str) -> str:
+    """``confusion_form`` without spaces: "mettreen place", "mettre en place" and "Mettre-en-place" agree."""
+    return confusion_form(text).replace(" ", "")
+
+
+SPOKEN_FLAT_MAX_N = 6  # longest run of spoken tokens matched against a listed term
+
+
+def spoken_flat_forms(text: str) -> set[str]:
+    """``flat_form`` of every run of up to SPOKEN_FLAT_MAX_N spoken tokens. A distractor in this set is
+    the spoken text with spaces moved or dropped: it is heard, so it cannot be a distractor."""
+    toks = confusion_form(text).split()
+    return {"".join(toks[i:j]) for i in range(len(toks)) for j in range(i + 1, min(i + SPOKEN_FLAT_MAX_N, len(toks)) + 1)}
+
+
+PLURAL_FEMININE_ENDINGS = ("s", "x", "e", "es")
+
+
+def _plural_or_feminine(a: str, b: str) -> bool:
+    """True when one form is the other plus a plural or feminine ending ("count"/"counts",
+    "ministre"/"ministres", "invité"/"invitée"): the same word, often not audible."""
+    short, long = (a, b) if len(a) <= len(b) else (b, a)
+    return long.startswith(short) and long[len(short) :] in PLURAL_FEMININE_ENDINGS
+
+
+# Spellings of the same sound, applied in order to a confusion_form: two words with the same result are
+# taken for homophones ("earnest"/"Ernest", "Renaud"/"Renault") and never listed as each other's
+# near-miss. Coarse on purpose: a homophone listed as absent would contradict the respelled positives.
+_SILENT_H = (r"(?<=[^cs ])h|\bh", "")  # th = t, initial h silent; English pronounces both
+_SOUND_RULES_COMMON = [
+    (r"ph", "f"), (r"ck", "k"), (r"qu", "k"), (r"q", "k"), (r"c(?=[eiy])", "s"), (r"c(?!h)", "k"), (r"y", "i"),
+]
+_SOUND_RULES = {
+    "en": [(r"wh", "w"), (r"rh", "r"), (r"(?<=[^aeiou ])e\b", "")],
+    "fr": [_SILENT_H, (r"(?:er|ez)\b", "e"), (r"ie(?=[^aeiou ])", "i"), (r"eau", "o"), (r"au", "o"), (r"ai|ei", "e"),
+           (r"z", "s"), (r"[sx]\b", ""), (r"(?<=[aeioun])[dt]\b", ""), (r"(?<=[^aeiou ])e\b", ""),
+           (r"(?<=[aeiou])s(?=[aeiou])", "z")],
+    "es": [_SILENT_H, (r"z", "s"), (r"v", "b"), (r"ll", "i")],
+    "it": [_SILENT_H],
+    "pt": [_SILENT_H, (r"z", "s")],
+    "de": [_SILENT_H, (r"ie", "i"), (r"v", "f"), (r"tz", "z"), (r"dt\b|d\b", "t")],
+    "nl": [_SILENT_H, (r"ij", "ei"), (r"v", "f"), (r"d\b", "t")],
+}
+
+
+def sound_form(form: str, lang: str) -> str:
+    """Coarse pronunciation key of a confusion_form (see _SOUND_RULES); Arabic and unknown
+    languages only get the common rules."""
+    for pattern, repl in _SOUND_RULES_COMPILED.get(lang, _SOUND_RULES_COMPILED[""]):
+        form = pattern.sub(repl, form)
+    return _DOUBLE_CONSONANT_RE.sub(r"\1", form)
+
+
+_SOUND_RULES_COMPILED = {
+    lang: [(re.compile(p), r) for p, r in _SOUND_RULES_COMMON + extra]
+    for lang, extra in {**_SOUND_RULES, "": [_SILENT_H]}.items()
+}
+
+
+def _edit_distance(a: str, b: str, limit: int) -> int:
+    """Levenshtein distance, or ``limit + 1`` as soon as it exceeds ``limit``."""
+    if abs(len(a) - len(b)) > limit:
+        return limit + 1
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        if min(cur) > limit:
+            return limit + 1
+        prev = cur
+    return prev[-1]
+
+
+class ConfusableIndex:
+    """Pool hotwords written almost like a spoken word or phrase.
+
+    The model tends to write a listed term in place of a spoken word that sounds like it. Listing such
+    near-misses as distractors, while the reference keeps the spoken word, teaches it to copy a term
+    only when the audio matches. Closeness is a spelling distance on ``confusion_form`` (1 edit, 2 from
+    8 letters, words of 5 letters or more; plain words must be known to wordfreq): language-agnostic
+    and cheap, and close spellings are mostly
+    close sounds. A candidate is rejected when it sounds the same (same ``sound_form`` once spaces are dropped: doubled
+    consonants, accents, c/k, ph/f, silent endings...), when it is a plural or feminine of the spoken word (or the
+    reverse), or when the spoken word is one of its own respellings, which the generator treats as the
+    same pronunciation.
+
+    Lookup is a symmetric-delete index (every form and its one-letter deletions), checked with the
+    exact distance."""
+
+    def __init__(self, pool: list[HotwordEntry], spellings: dict, stopwords: set[str], max_n: int, lang: str):
+        # Only real words become near-misses: names, acronyms, phrases, or words wordfreq knows. Caption typos
+        # ("vraimentl", "appellel") are rare, so they reach the pool, but they are not words a user would list.
+        try:
+            from wordfreq import zipf_frequency
+        except ImportError:
+            zipf_frequency = None
+        self.pool = pool
+        self.lang = lang
+        self.stopwords = stopwords
+        self.max_n = max_n
+        self.forms: list[str] = []
+        self.sounds: list[str] = []
+        self.respellings: list[frozenset] = []
+        self.index: dict[str, list[int]] = defaultdict(list)
+        self.lengths: set[int] = set()  # token counts of indexed entries
+        for i, entry in enumerate(pool):
+            form = confusion_form(entry.key)
+            self.forms.append(form)
+            self.sounds.append(sound_form(form, lang))
+            self.respellings.append(frozenset(confusion_form(v) for v in spellings.get(entry.key, ())))
+            if len(form.replace(" ", "")) < CONFUSABLE_MIN_LEN:
+                continue
+            known = entry.is_proper_noun or entry.is_acronym or entry.is_ngram
+            if not known and zipf_frequency is not None and zipf_frequency(entry.key, lang) <= 0:
+                continue
+            self.lengths.add(len(entry.key.split(" ")))
+            for d in self._deletes(form):
+                self.index[d].append(i)
+
+    @staticmethod
+    def _deletes(form: str) -> set[str]:
+        return {form} | {form[:k] + form[k + 1 :] for k in range(len(form))}
+
+    def find(self, text: str, present_keys: set[str]) -> dict[str, tuple[HotwordEntry, str]]:
+        """Confusable pool entries for ``text``: key -> (entry, spoken word or phrase it imitates)."""
+        toks = lower_tokens(text)
+        found: dict[str, tuple[HotwordEntry, str]] = {}
+        stop = self.stopwords
+        for n in self.lengths:
+            if n > self.max_n:
+                continue
+            for i in range(len(toks) - n + 1):
+                first, last = toks[i], toks[i + n - 1]
+                if first in stop or last in stop:
+                    continue
+                spoken = " ".join(toks[i : i + n])
+                form = confusion_form(spoken)
+                if len(form.replace(" ", "")) < CONFUSABLE_MIN_LEN:
+                    continue
+                limit = 1 if len(form) < 8 else 2
+                sound = sound_form(form, self.lang)
+                for d in self._deletes(form):
+                    for j in self.index.get(d, ()):
+                        entry = self.pool[j]
+                        if entry.key in found or entry.key in present_keys:
+                            continue
+                        cand = self.forms[j]
+                        # Spaces are not heard: "mettreen place" is "mettre en place", "peut etre" is "peutetre".
+                        if cand.replace(" ", "") == form.replace(" ", "") or self.sounds[j].replace(
+                            " ", ""
+                        ) == sound.replace(" ", ""):
+                            continue
+                        if _plural_or_feminine(form, cand):
+                            continue
+                        if form in self.respellings[j]:
+                            continue
+                        if 0 < _edit_distance(form, cand, limit) <= limit:
+                            found[entry.key] = (entry, spoken)
+        return found
 
 
 # --------------------------------------------------------------------------------------
@@ -919,9 +1180,11 @@ class WeightedSampler:
         self.cumulative = list(accumulate(e.weight for e in pool))
         self.total = self.cumulative[-1] if self.cumulative else 0.0
         self.inv_weight = [1.0 / e.weight if e.weight > 0.0 else float("inf") for e in pool]
+        self.flat = {e.key: flat_form(e.key) for e in pool}
 
-    def sample(self, k: int, exclude: set[str]) -> list[HotwordEntry]:
-        """Sample up to k distinct entries whose key is not in ``exclude``."""
+    def sample(self, k: int, exclude: set[str], spoken_flat: set[str] = frozenset()) -> list[HotwordEntry]:
+        """Sample up to k distinct entries whose key is not in ``exclude`` and whose ``flat_form`` is not
+        in ``spoken_flat`` (see spoken_flat_forms)."""
         if k <= 0 or self.total <= 0.0:
             return []
         pool = self.pool
@@ -929,7 +1192,12 @@ class WeightedSampler:
             # Large fraction of the pool: weighted top-k by Efraimidis-Spirakis key u**(1/w).
             rand = self.rng.random
             inv = self.inv_weight
-            keyed = [(rand() ** inv[i], e) for i, e in enumerate(pool) if e.key not in exclude]
+            flat = self.flat
+            keyed = [
+                (rand() ** inv[i], e)
+                for i, e in enumerate(pool)
+                if e.key not in exclude and flat[e.key] not in spoken_flat
+            ]
             if k >= len(keyed):
                 return [e for _, e in keyed]
             return [e for _, e in heapq.nlargest(k, keyed)]
@@ -938,12 +1206,15 @@ class WeightedSampler:
         seen: set[str] = set(exclude)
         choices = self.rng.choices
         cumulative = self.cumulative
+        flat = self.flat
         while len(chosen) < k:
             need = k - len(chosen)
             for entry in choices(pool, cum_weights=cumulative, k=2 * need + 8):
                 if entry.key in seen:
                     continue
                 seen.add(entry.key)
+                if flat[entry.key] in spoken_flat:
+                    continue
                 chosen.append(entry)
                 if len(chosen) >= k:
                     break
@@ -996,14 +1267,15 @@ def sample_list_size(rng: random.Random, lo: int, hi: int, dist: str, mean: floa
     return min(max(lo + offset, lo), hi)
 
 
-def sample_count_decaying(rng: random.Random, lo: int, hi: int, decay: float) -> int:
-    """Sample an integer in [lo, hi] with geometric decay toward ``lo``."""
+def sample_count_poisson(rng: random.Random, mean: float, lo: int, hi: int) -> int:
+    """A Poisson(``mean``) draw clamped to [lo, hi] (Knuth's method: the means here are small)."""
     if hi <= lo:
         return lo
-    value = lo
-    while value < hi and rng.random() < decay:
+    limit, value, prod = math.exp(-mean), 0, rng.random()
+    while prod > limit and value < hi:
         value += 1
-    return value
+        prod *= rng.random()
+    return min(max(value, lo), hi)
 
 
 # --------------------------------------------------------------------------------------
@@ -1432,12 +1704,19 @@ def build_list_variant(
     include_positive: bool,
     text: str,
     spellings,
+    duration: float = 0.0,
+    confusables: dict | None = None,
 ):
-    """Return (shuffled surfaces, positives, distractors, transcription), or None.
+    """Return (shuffled or sorted surfaces, positives, distractors, transcription, used spellings,
+    confusable pairs), or None.
 
-    Listed hotwords may be respelled (--respell-prob). When a *spoken* hotword is respelled, the
+    Listed hotwords may be respelled (--respell-prob for the spoken ones, --distractor-respell-prob
+    for the distractors). When a *spoken* hotword is respelled, the
     returned transcription is rewritten to the same spelling (reference perturbation). When
     ``include_positive`` is False the list holds only distractors (a no-hotword variant).
+
+    Up to --confusable-share of the distractors (at least one) are near-misses of a spoken word
+    (``confusables``, see ConfusableIndex), the rest are drawn from the whole pool.
     """
     list_size = sample_list_size(rng, args.min_hotwords, args.max_hotwords, args.size_dist, args.size_mean)
     list_size = min(list_size, pool_size)
@@ -1447,25 +1726,48 @@ def build_list_variant(
     available = [pool_by_key[k] for k in present_keys]
     if include_positive and available:
         cap = min(len(available), args.max_positives, list_size)
-        n_positive = sample_count_decaying(rng, 1, cap, args.positive_decay)
+        n_positive = 1 + sample_count_poisson(rng, duration / args.sec_per_positive, 0, cap - 1)
     else:
         n_positive = 0
 
     positives = weighted_sample_subset(available, n_positive, rng)
     positive_keys = {e.key for e in positives}
     n_distractor = list_size - len(positives)
-    distractors = sampler.sample(n_distractor, exclude=present_keys | positive_keys)
+    near: list[HotwordEntry] = []
+    pairs: list[tuple[str, str]] = []
+    spoken_flat = spoken_flat_forms(text)
+    if confusables and n_distractor > 0 and args.confusable_share > 0:
+        # A near-miss of a spoken hotword would make the audio ambiguous between two listed terms.
+        options = [
+            entry
+            for key, (entry, spoken) in confusables.items()
+            if key not in positive_keys
+            and not any(spoken in pk or pk in spoken for pk in positive_keys)
+            and flat_form(key) not in spoken_flat
+        ]
+        n_near = min(len(options), n_distractor, max(1, round(args.confusable_share * n_distractor)))
+        near = weighted_sample_subset(options, n_near, rng)
+        pairs = [(confusables[e.key][1], e.key) for e in near]
+    near_keys = {e.key for e in near}
+    distractors = near + sampler.sample(
+        n_distractor - len(near), exclude=present_keys | positive_keys | near_keys, spoken_flat=spoken_flat
+    )
 
     # Present hotwords and the reference transcription, rendered consistently (see render_present).
     new_text, surfaces, used_spellings = render_present(text, positives, spellings, rng, args.respell_prob)
     for entry in distractors:
-        spelling = _choose_spelling(entry, spellings, rng, args.respell_prob)
+        spelling = _choose_spelling(entry, spellings, rng, args.distractor_respell_prob)
+        if flat_form(spelling) in spoken_flat:  # respelled into a spoken word ("Senn" -> "Sen" for "s'en")
+            spelling = _choose_spelling(entry, spellings, rng, 0.0)
         surfaces.append(spelling)
         used_spellings.append((entry.key, spelling, False))
     if not surfaces:
         return None
-    fast_shuffle(surfaces, rng)
-    return surfaces, positives, distractors, new_text, used_spellings
+    if rng.random() < args.sorted_list_prob:
+        surfaces.sort(key=str.casefold)  # real lists are often alphabetical: no position cue
+    else:
+        fast_shuffle(surfaces, rng)
+    return surfaces, positives, distractors, new_text, used_spellings, pairs
 
 
 def _run_segment(
@@ -1481,6 +1783,7 @@ def _run_segment(
     force_no_positive: float,
     keep_noncandidate: float,
     spellings: dict,
+    confusable_index: ConfusableIndex | None = None,
     line_start: int = 0,
     line_stop: int | None = None,
 ) -> _Stats:
@@ -1514,6 +1817,8 @@ def _run_segment(
                 continue
 
             present_keys = present_pool_keys(text, pool_by_key, phrase_by_len)
+            confusables = confusable_index.find(text, present_keys) if confusable_index is not None else {}
+            duration = sum(t.get("duration") or 0.0 for t in record["conversations"] if t.get("type") == "audio")
             instruction = record["conversations"][instr_idx]["value"]
             kv = is_kv(instruction)
             lang = KV if kv else prompt_lang.detect(instruction) if prompt_lang is not None else args.lang
@@ -1537,11 +1842,17 @@ def _run_segment(
 
             for variant_index, include in enumerate(include_flags):
                 result = build_list_variant(
-                    present_keys, len(pool), pool_by_key, sampler, rng, args, include, text, spellings
+                    present_keys, len(pool), pool_by_key, sampler, rng, args, include, text, spellings, duration,
+                    confusables,
                 )
                 if result is None:
                     continue
-                surfaces, positives, distractors, new_text, used_spellings = result
+                surfaces, positives, distractors, new_text, used_spellings, pairs = result
+                if pairs:
+                    stats.n_confusable_lines += 1
+                    stats.n_confusables += len(pairs)
+                    room = CONFUSABLE_EXAMPLES - len(stats.confusable_examples)
+                    stats.confusable_examples.extend(pairs[: max(room, 0)])
                 # A prompt that asks for lowercase wins over the list: a casing variant ("LIONEL") or a
                 # cased phrase respelling ("dain Handy") stays in the list, the reference is lowercased.
                 if new_text != text and asks_lowercase(instruction):
@@ -1629,7 +1940,7 @@ def _parallel_worker(task: tuple) -> tuple:
         stats = _run_segment(
             ctx["path"], out, ctx["pool"], ctx["pool_by_key"], ctx["phrase_by_len"], ctx["templates"],
             prompt_lang, rng, args, ctx["force_no_positive"], ctx["keep_noncandidate"], ctx["spellings"],
-            line_start, line_stop,
+            ctx["confusable_index"], line_start, line_stop,
         )
     n_template_hits = prompt_lang.n_template_hits if prompt_lang is not None else 0
     corrections = dict(prompt_lang.corrections) if prompt_lang is not None else {}
@@ -1649,6 +1960,7 @@ def process_file(
     force_no_positive: float,
     keep_noncandidate: float,
     spellings: dict,
+    confusable_index: ConfusableIndex | None = None,
 ) -> _Stats:
     """Write the contextual-biasing manifest for a single input file (serially, or split over --jobs)."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1657,7 +1969,7 @@ def process_file(
         with out_path.open("w", encoding="utf-8") as out:
             return _run_segment(
                 path, out, pool, pool_by_key, phrase_by_len, templates, prompt_lang, rng, args,
-                force_no_positive, keep_noncandidate, spellings,
+                force_no_positive, keep_noncandidate, spellings, confusable_index,
             )
 
     total_lines = _count_lines(path)
@@ -1666,7 +1978,7 @@ def process_file(
         with out_path.open("w", encoding="utf-8") as out:
             return _run_segment(
                 path, out, pool, pool_by_key, phrase_by_len, templates, prompt_lang, rng, args,
-                force_no_positive, keep_noncandidate, spellings,
+                force_no_positive, keep_noncandidate, spellings, confusable_index,
             )
 
     # Contiguous line ranges, one per worker; each writes an ordered part file.
@@ -1677,7 +1989,7 @@ def process_file(
     _PARALLEL_CTX.update(
         path=path, pool=pool, pool_by_key=pool_by_key, phrase_by_len=phrase_by_len, templates=templates,
         prompt_lang=prompt_lang, args=args, force_no_positive=force_no_positive,
-        keep_noncandidate=keep_noncandidate, spellings=spellings,
+        keep_noncandidate=keep_noncandidate, spellings=spellings, confusable_index=confusable_index,
     )
     results: dict[int, _Stats] = {}
     template_hits = 0
@@ -1763,6 +2075,14 @@ def write_readme(
             f"{stats.n_dropped_noncandidate} pure-negative non-candidate utterances dropped for balance)"
         )
     lines.append(f"  mean_list_size = {stats.mean_list_size:.2f}")
+    n_lines = stats.n_augmented or 1
+    lines.append(
+        f"  confusable_lines = {stats.n_confusable_lines} ({stats.n_confusable_lines / n_lines:.1%} of the lines list "
+        f"a near-miss of a spoken word), {stats.n_confusables} confusables listed"
+    )
+    if stats.confusable_examples:
+        shown = ", ".join(f"{spoken} -> {listed}" for spoken, listed in stats.confusable_examples[:CONFUSABLE_EXAMPLES])
+        lines.append(f"    examples (spoken -> listed): {shown}")
     lines.append("")
     lines.append("Prompt languages (auto = fastText detection, ratio over augmented lines):")
     total = sum(stats.lang_counts.values()) or 1
@@ -1870,13 +2190,21 @@ def parse_args() -> argparse.Namespace:
     )
 
     # List composition.
-    parser.add_argument("--min-hotwords", type=int, default=1, help="Minimum hotword-list size.")
+    parser.add_argument(
+        "--min-hotwords",
+        type=int,
+        default=5,
+        help="Minimum hotword-list size (5: lists of 5-10 terms still cover the short-list use, and more mass "
+        "goes to long lists).",
+    )
     parser.add_argument(
         "--max-hotwords",
         type=int,
-        default=1000,
-        help="Maximum hotword-list size. With the default loguniform distribution this also sets the tail: "
-        "about 20%% of lists are longer than 300, the rest shorter.",
+        default=3000,
+        help="Maximum hotword-list size. With the default loguniform distribution over [--min-hotwords, this] "
+        "this also sets the tail: about 36%% of lists are longer than 300 and 17%% longer than 1000 (mean ~470, "
+        "median ~120). 3000 hotwords are about 10.5k (ar) to 20k (de) Luciole tokens; the training max_tokens "
+        "(16384) drops longer examples (about 3.5%% of the German lists).",
     )
     parser.add_argument(
         "--size-dist",
@@ -1926,10 +2254,21 @@ def parse_args() -> argparse.Namespace:
         "--pair-suffix", default="-nobias", help="Suffix appended to the id of the no-hotword twin in paired mode."
     )
     parser.add_argument(
-        "--max-positives", type=int, default=5, help="Maximum number of spoken hotwords listed per utterance."
+        "--sec-per-positive",
+        type=float,
+        default=15.0,
+        help="The number of spoken hotwords listed is 1 + a Poisson draw of mean audio duration / "
+        "this value (2 on average for a 15 s segment), at most the spoken candidates of the utterance.",
     )
     parser.add_argument(
-        "--positive-decay", type=float, default=0.45, help="Geometric decay for the number of spoken hotwords."
+        "--max-positives", type=int, default=50, help="Maximum number of spoken hotwords listed per utterance."
+    )
+    parser.add_argument(
+        "--sorted-list-prob",
+        type=float,
+        default=0.25,
+        help="Probability a list is sorted alphabetically instead of shuffled (user lists are often "
+        "sorted; the model must not favour the entries listed first).",
     )
 
     # Pool construction (single words).
@@ -2013,6 +2352,13 @@ def parse_args() -> argparse.Namespace:
         help="A word is a disfluency when this share of its occurrences precede a longer token starting with it.",
     )
     parser.add_argument(
+        "--entity-case-ratio",
+        type=float,
+        default=0.1,
+        help="Min share of an entity phrase's occurrences written with a capital past its first letter; "
+        "below it the phrase is an everyday expression caught in all-caps text (\"PARCE QUE\") and is dropped.",
+    )
+    parser.add_argument(
         "--proper-ratio",
         type=float,
         default=0.5,
@@ -2039,18 +2385,32 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--respell-prob",
         type=float,
-        default=0.6,
-        help="Probability a listed hotword (that has alternatives) is written with a similar-sounding "
-        "alternative spelling "
-        "(0 disables respelling). When a spoken hotword is respelled, the reference transcription is "
-        "rewritten to the same spelling (so the model relies on the context).",
+        default=0.3,
+        help="Probability a spoken listed hotword (that has alternatives) is written with a "
+        "similar-sounding alternative spelling (0 disables it). The reference transcription is "
+        "rewritten to the same spelling, so the model copies the list rather than the usual spelling.",
+    )
+    parser.add_argument(
+        "--distractor-respell-prob",
+        type=float,
+        default=0.3,
+        help="Same for a distractor (a listed hotword that is not spoken).",
+    )
+    parser.add_argument(
+        "--confusable-share",
+        type=float,
+        default=0.10,
+        help="Up to this share of the distractors (at least one) are pool hotwords written almost like a "
+        "spoken word (1 edit, 2 from 8 letters), when the line has any; the reference keeps the spoken word, "
+        "so the model learns not to swap a word for a listed term that merely sounds like it. 0 disables it.",
     )
     parser.add_argument(
         "--respell-method",
         choices=["g2p", "rules"],
-        default="g2p",
-        help="g2p: data-driven phoneme model (Epitran); rules: hand-written letter substitutions. "
-        "g2p falls back to rules for languages Epitran cannot handle here (e.g. English).",
+        default="rules",
+        help="rules: hand-written letter substitutions (data/contexts/respell_rules.json); g2p: "
+        "data-driven phoneme model (Epitran), mixed 50/50 with the rules. Epitran misaligns silent "
+        "letters (Europeo -> Ehuropeo), hence the rules default.",
     )
     parser.add_argument(
         "--audio-lang",
@@ -2171,9 +2531,60 @@ def main() -> None:
     proper_or_acronym -= disfluency_keys
     eligible_keys = {k for k, c in freq.items() if c >= args.min_count and k not in disfluency_keys}
 
+    # Entity phrases: trim function words at their edges when written lower-case ("en France" -> "France",
+    # "the United States" -> "United States", but "Le Havre" stays), then keep only phrases written with
+    # capitals in most of their occurrences: a few all-caps captions ("PARCE QUE") otherwise turn everyday
+    # phrases into entities.
     entity_by_len: dict[int, set] = defaultdict(set)
     for key in entity_freq:
         entity_by_len[len(key)].add(key)
+    entity_counts: tuple = (Counter(), Counter(), {})
+    if entity_by_len and args.ngrams != "none":
+        edge_stopwords = edge_function_words(args.contexts_dir, audio_lang)
+        entity_counts = count_phrase_frequencies(inputs, entity_by_len, args.anon_patterns, args.garbage_patterns)
+        n_trimmed = n_trim_dropped = 0
+        new_keys: set[tuple] = set()
+        for key in list(entity_freq):
+            occurrences = entity_counts[2].get(" ".join(key), Counter())
+            lo, hi = trim_edge_stopwords(key, occurrences, edge_stopwords)
+            if (lo, hi) == (0, len(key)):
+                continue
+            n_trimmed += 1
+            count, surfs = entity_freq.pop(key), entity_surf.pop(key, Counter())
+            entity_by_len[len(key)].discard(key)
+            new = key[lo:hi]
+            if len(new) < 2 or new in entity_freq:
+                n_trim_dropped += 1  # a single word is left to the word pool; a duplicate merges
+                if new in entity_freq:
+                    entity_freq[new] += count
+                continue
+            entity_freq[new] += count
+            for surf, c in surfs.items():
+                entity_surf[new][slice_surface(surf, lo, hi)] += c
+            entity_by_len[len(new)].add(new)
+            new_keys.add(new)
+        if new_keys:
+            by_len: dict[int, set] = defaultdict(set)
+            for key in new_keys:
+                by_len[len(key)].add(key)
+            extra = count_phrase_frequencies(inputs, by_len, args.anon_patterns, args.garbage_patterns)
+            entity_counts[0].update(extra[0])
+            entity_counts[1].update(extra[1])
+            entity_counts[2].update(extra[2])
+        print(
+            f"  entities: {n_trimmed} trimmed of lower-case edge function words "
+            f"({n_trim_dropped} then dropped as a single word or a duplicate)"
+        )
+        case_dropped = [
+            key for key in entity_freq if cased_share(entity_counts[2].get(" ".join(key), Counter())) < args.entity_case_ratio
+        ]
+        for key in case_dropped:
+            del entity_freq[key]
+            entity_by_len[len(key)].discard(key)
+        print(
+            f"  entities: {len(case_dropped)} dropped, mostly written lower-case (--entity-case-ratio "
+            f"{args.entity_case_ratio}): " + ", ".join(" ".join(k) for k in sorted(case_dropped, key=lambda k: -entity_counts[0].get(" ".join(k), 0))[:15])
+        )
 
     # Pass 2: infer the rarity cutoff that approaches the target no-hotword rate.
     n_total, pnless_rmax = collect_empty_stats(
@@ -2217,6 +2628,11 @@ def main() -> None:
         if args.ngrams == "all"
         else []
     )
+    if colloc_pool:
+        colloc_pool, n_colloc_trimmed = trim_collocations(
+            colloc_pool, word_pool_keys, set(" ".join(k) for k in entity_freq), edge_function_words(args.contexts_dir, audio_lang)
+        )
+        print(f"  collocations: {n_colloc_trimmed} trimmed of edge function words")
     pool = word_pool + entity_pool + colloc_pool
     if not pool:
         raise RuntimeError("Empty hotword pool.")
@@ -2227,9 +2643,19 @@ def main() -> None:
         phrase_by_len[len(tokens)].add(tokens)
     phrase_doc_freq: Counter = Counter()
     if phrase_by_len:
-        phrase_freq, phrase_doc_freq, phrase_surfaces = count_phrase_frequencies(
-            inputs, phrase_by_len, args.anon_patterns, args.garbage_patterns
+        # Entity phrases were already counted above; count the collocations only.
+        colloc_by_len: dict[int, set] = defaultdict(set)
+        for entry in colloc_pool:
+            colloc_by_len[len(entry.key.split(" "))].add(tuple(entry.key.split(" ")))
+        phrase_freq, phrase_doc_freq, phrase_surfaces = (
+            count_phrase_frequencies(inputs, colloc_by_len, args.anon_patterns, args.garbage_patterns)
+            if colloc_by_len
+            else (Counter(), Counter(), {})
         )
+        entity_keys = {e.key for e in entity_pool}  # counts of dropped entities must not add to a collocation's
+        phrase_freq.update({k: v for k, v in entity_counts[0].items() if k in entity_keys})
+        phrase_doc_freq.update({k: v for k, v in entity_counts[1].items() if k in entity_keys})
+        phrase_surfaces = {**{k: v for k, v in entity_counts[2].items() if k in entity_keys}, **phrase_surfaces}
         for entry in entity_pool + colloc_pool:
             entry.freq = phrase_freq.get(entry.key, entry.freq)
             if entry.key in phrase_surfaces:  # canonical spelling = most common actual casing
@@ -2243,7 +2669,7 @@ def main() -> None:
 
     # Pre-generate alternative spellings for every hotword (canonical first).
     spellings = {e.key: [e.surface] for e in pool}
-    if args.respell_prob > 0:
+    if args.respell_prob > 0 or args.distractor_respell_prob > 0:
         corpus_words = [e.surface for e in pool]
         corpus_words += ranked[: max(0, 3000 - len(corpus_words))]
         engine = RespellEngine(
@@ -2256,8 +2682,15 @@ def main() -> None:
         n_with_variants = sum(1 for v in spellings.values() if len(v) > 1)
         print(
             f"  respelling: method {engine.method} (requested {args.respell_method}), audio_lang {audio_lang}, "
-            f"prob {args.respell_prob}; {n_with_variants}/{len(pool)} hotwords got variants"
+            f"prob {args.respell_prob} spoken / {args.distractor_respell_prob} distractors; "
+            f"{n_with_variants}/{len(pool)} hotwords got variants"
         )
+
+    confusable_index = None
+    if args.confusable_share > 0:
+        confusable_index = ConfusableIndex(pool, spellings, stopwords or load_stopwords(args.contexts_dir, audio_lang),
+                                           args.ngram_max_n, audio_lang)
+        print(f"  confusables: {len(confusable_index.index)} index keys over {len(pool)} hotwords")
 
     n_proper = sum(e.is_proper_noun for e in word_pool)
     n_acr = sum(e.is_acronym for e in word_pool)
@@ -2314,6 +2747,7 @@ def main() -> None:
             force_no_positive,
             keep_noncandidate,
             spellings,
+            confusable_index,
         )
         write_readme(
             readme_path, source, out_path, args, command, derived, stats, pool_sorted, doc_freq_display, spellings
@@ -2325,7 +2759,8 @@ def main() -> None:
             f"{path.name} -> {out_path.name} (+ {readme_path.name}): "
             f"{stats.n_augmented} output lines ({stats.n_twins} twins), {stats.n_skipped} unchanged{anon} | "
             f"no-hotword {stats.n_hard_negative} ({stats.hard_negative_ratio:.1%}), "
-            f"mean list size {stats.mean_list_size:.1f}"
+            f"mean list size {stats.mean_list_size:.1f} | "
+            f"confusables in {stats.n_confusable_lines / max(stats.n_augmented, 1):.1%} of the lines"
         )
 
     overall_pos = (total_augmented - total_hard_negative) / total_augmented if total_augmented else 0.0
