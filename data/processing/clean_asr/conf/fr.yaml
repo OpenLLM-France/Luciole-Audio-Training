@@ -216,7 +216,7 @@ datasets:
     filters: [{fill_duration: {durations: clean/SUMM-RE/intermediate/audio_durations.tsv}}, {audio_bounds: {durations: clean/SUMM-RE/intermediate/audio_durations.tsv}}, join_split_compounds, restore_elisions, speech_rate, normalize_interjections,
               disfluency_model: {truncations: false}, finish]
 
-  Yodas:
+  Yodas:                         # clean/ only, not in formatted/: Yodas2 has the same videos
     input: clean/Yodas/intermediate/train.jsonl   # from build_yodas.py
     output: clean/Yodas
     outputs: [base, events]
@@ -286,7 +286,8 @@ datasets:
               french_typography]   # "AciCLOvir" -> "Aciclovir"
 
   Multilingual_LibriSpeech_recasepunc:
-    input: context/Multilingual_LibriSpeech_recasepunc/train_recasepunc.jsonl
+    input: [context/Multilingual_LibriSpeech_recasepunc/train_recasepunc.jsonl, context/Multilingual_LibriSpeech_recasepunc/dev_recasepunc.jsonl,
+            context/Multilingual_LibriSpeech_recasepunc/test_recasepunc.jsonl]
     output: clean/Multilingual_LibriSpeech_recasepunc
     filters: [drop_ocr, direct_speech, fix_spurious_caps, speech_rate, replace: {rules: no_final_period},
               fix_punctuation, french_typography]   # "…gens de.": cut segment
@@ -300,14 +301,14 @@ datasets:
               drop_ocr, speech_rate]   # read speech: no events nor disfluencies; nothing to fix in the punctuation
 
   CommonVoice:                     # one full sentence per line, hand-punctuated
-    input: context/CommonVoice/train.jsonl
+    input: [context/CommonVoice/train.jsonl, context/CommonVoice/dev.jsonl, context/CommonVoice/test.jsonl]
     output: clean/CommonVoice
     outputs: [base, events, disfluencies, events_disfluencies]   # read: no events nor disfluencies,
     output_lines: 100000           # the prompts of these 3 outputs ask for them all the same
     filters: [normalize_unicode, join_split_compounds, add_final_period, speech_rate, finish_hand_punctuated]   # read: no events nor disfluencies
 
   FLEURS:                          # hand-punctuated
-    input: context/FLEURS/train.jsonl
+    input: [context/FLEURS/train.jsonl, context/FLEURS/dev.jsonl, context/FLEURS/test.jsonl]
     output: clean/FLEURS
     filters: [add_final_period, finish_hand_punctuated]   # read: no events nor disfluencies
 
@@ -318,7 +319,7 @@ datasets:
     filters: [events, add_final_period, finish_hand_punctuated]
 
   VoxPopuli:
-    input: context/VoxPopuli/train.jsonl
+    input: [context/VoxPopuli/train.jsonl, context/VoxPopuli/dev.jsonl, context/VoxPopuli/test.jsonl]
     output: clean/VoxPopuli
     nocasepunc: true               # 6 % of lines fell back to the lowercase normalized text (no raw text)
     filters: [replace: {rules: missing_hyphens}, speech_rate, normalize_interjections, disfluencies, finish,

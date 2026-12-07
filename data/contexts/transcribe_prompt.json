@@ -1,0 +1,21 @@
+{
+  "doc": "Prompt of the transcribe SALM (formatted/ data): one token per setting, always present, fixed order, a space before each token (the line starts with one). Line 1: <source> then <auto> or the candidate language tags, then <target> <xx> for a translation (a target means translate). Line 2: content flags. Line 3: text style flags. Then \" <keywords> a, b\" when there is a biasing list. <|audio|> follows on its own line (model.turn_separator). The flags are [on, off] tokens.",
+  "tokens": {"source": "<source>", "target": "<target>", "auto": "<auto>", "keywords": "<keywords>"},
+  "flags": {
+    "text": ["<text>", "<no_text>"],
+    "language_tags": ["<language_tags>", "<no_language_tags>"],
+    "speakers": ["<speakers>", "<no_speakers>"],
+    "timestamps": ["<timestamps>", "<no_timestamps>"],
+    "lowercase": ["<lowercase>", "<no_lowercase>"],
+    "punctuation": ["<punctuation>", "<no_punctuation>"],
+    "events": ["<events>", "<no_events>"],
+    "disfluencies": ["<disfluencies>", "<no_disfluencies>"],
+    "digits": ["<digits>", "<no_digits>"]
+  },
+  "lines": [["text", "language_tags", "speakers", "timestamps"],
+            ["lowercase", "punctuation", "events", "disfluencies", "digits"]],
+  "defaults": {"text": true, "language_tags": false, "speakers": false, "timestamps": false,
+               "lowercase": false, "punctuation": true, "events": false, "disfluencies": false, "digits": true},
+  "output_doc": "A line per segment: \" <lang> <Sn> [start] text [end]\", each field only when asked for; a space before each field (the line starts with one), every tag (<..>, [..]) with a single space before and after it. A new line at each change of a requested attribute (speaker, language), and at every segment with timestamps. Times in s, one decimal. The language tag is the language spoken, also in a translation.",
+  "time_decimals": 1
+}

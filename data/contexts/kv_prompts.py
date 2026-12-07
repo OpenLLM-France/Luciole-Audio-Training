@@ -1,12 +1,13 @@
 """Key-value prompts: the rules are in kv.json, this module composes and parses them for every task.
 
 A key-value prompt is an instruction language of its own (`kv`, `fraction` of the prompts of each
-composer): English, one wording per constraint, `Task: <task>` first, the other lines in random order:
-  Task: transcribe            Task: translate
-  Language: auto              Language: <en>
-  Lowercase: yes              Source language: <de>
-  Hesitations: no             Digits: yes
-  Keywords: Macron, Élysée
+composer): one token per task, key and value (`format` of kv.json), the task first, the other lines in
+random order:
+  <transcribe>                <translate>
+  <language> <auto>           <language> <en>
+  <lowercase> <on>            <source_language> <de>
+  <disfluencies> <off>        <digits> <on>
+  <keywords> Macron, Élysée
 kv.json:
   keys        per key, its values (`<tag>`: a language tag, <fr>), its default and what it means
   tasks       per task, its keys, the values it narrows (transcribe: Language auto only), the keys
@@ -16,6 +17,9 @@ kv.json:
   axes        the constraints of the composers ({axis: {value: {key: value}}}), for compose_*_prompts.py
   default_shown  how often a line with the default value is shown; any other value always is
   keywords    the key of a contextual biasing list, always the last line (`Keywords: a, b`)
+  format      how compose() writes a prompt: tokens (`tokens`: one token per task, key and yes/no/auto
+              value, `<transcribe>` first, then `<lowercase> <on>` lines, `<keywords> a, b` last) or text
+              (`Task: transcribe`, `Lowercase: yes`); parse() and is_kv() read both
 An absent key means its default: the datasets are uniformized so that a constraint not asked for
 is the default style.
 
@@ -30,7 +34,13 @@ SPEC = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "
 KV = "kv"                                  # the instruction language of the key-value prompts
 FRACTION = SPEC["fraction"]
 DEFAULT_SHOWN = SPEC["default_shown"]
-KEYWORDS = SPEC["keywords"] + ":"
+FORMAT = SPEC["format"]
+TOKENS = SPEC["tokens"]
+TOKEN_OF = {**TOKENS["keys"], **TOKENS["values"]}
+# the token of a task, key or value -> its name (a language tag is its own token)
+NAME_OF = {t: n for table in ("tasks", "keys", "values") for n, t in TOKENS[table].items()}
+TASK_TOKENS = set(TOKENS["tasks"].values())
+KEYWORDS = TOKENS["keys"][SPEC["keywords"]] if FORMAT == "tokens" else SPEC["keywords"] + ":"
 KEYS = SPEC["keys"]
 TASKS = SPEC["tasks"]
 AXES = SPEC["axes"]
@@ -39,7 +49,8 @@ TAG_RE = re.compile(r"<[a-z]{2,3}>")
 
 
 def is_kv(prompt):
-    return prompt.lstrip().startswith("Task:")
+    first = prompt.lstrip().split("\n", 1)[0]
+    return first.startswith("Task:") or first.split(" ", 1)[0] in TASK_TOKENS
 
 
 def with_kv(weights, fraction=FRACTION):
@@ -63,8 +74,15 @@ def fields_of(constraints):
     return [item for axis, value in pairs for item in AXES[axis][value].items()]
 
 
+def line(key, value):
+    """One `key value` line of the prompt in FORMAT."""
+    if FORMAT == "tokens":
+        return f"{TOKEN_OF[key]} {TOKEN_OF.get(value, value)}"
+    return f"{key}: {value}"
+
+
 def compose(rng, task, fields, omit=()):
-    """`Task: <task>` then the [(key, value)] lines in random order: the `unset_shown` keys missing from
+    """The task (`<transcribe>`, `Task: transcribe`) then the [(key, value)] lines in random order: the `unset_shown` keys missing from
     fields (but those in omit) added with their default, a line with its default value shown
     DEFAULT_SHOWN of the time."""
     spec = TASKS[task]
@@ -73,26 +91,35 @@ def compose(rng, task, fields, omit=()):
             or set(spec["required"]) - set(keys):
         raise ValueError(f"not a {task} key-value prompt: {fields}")
     fields = list(fields) + [(key, DEFAULTS[key]) for key in spec["unset_shown"] if key not in keys and key not in omit]
-    lines = [f"{k}: {v}" for k, v in fields if DEFAULTS.get(k) != v or rng.random() < DEFAULT_SHOWN]
+    lines = [line(k, v) for k, v in fields if DEFAULTS.get(k) != v or rng.random() < DEFAULT_SHOWN]
     rng.shuffle(lines)
-    return "\n".join([f"Task: {task}"] + lines)
+    return "\n".join([TOKENS["tasks"][task] if FORMAT == "tokens" else f"Task: {task}"] + lines)
 
 
 def parse(prompt):
-    """(task, {key: value}, keywords) of a key-value prompt, or None when it breaks kv.json. keywords:
-    the text after `Keywords:` or None."""
+    """(task, {key: value}, keywords) of a key-value prompt in either format, or None when it breaks
+    kv.json. keywords: the text after `Keywords:` / `<keywords>` or None."""
     if not is_kv(prompt):
         return None
+    lines = prompt.strip().split("\n")
+    tokens = not lines[0].startswith("Task:")
+    if tokens:
+        task, lines = NAME_OF[lines[0].strip()], lines[1:]
     fields, keywords = {}, None
-    for line in prompt.strip().split("\n"):
-        key, sep, value = line.partition(": ")
-        if not sep or key in fields:
+    for text in lines:
+        key, sep, value = text.partition(" " if tokens else ": ")
+        if tokens:
+            key, value = NAME_OF.get(key), value if key == TOKENS["keys"][SPEC["keywords"]] else NAME_OF.get(value, value)
+        if not sep or key is None or key in fields:
             return None
-        if key + ":" == KEYWORDS:
+        if key == SPEC["keywords"]:
             keywords = value
         else:
             fields[key] = value
-    task = fields.pop("Task")
+    if not tokens:
+        task = fields.pop("Task")
+    if task not in TASKS:
+        return None
     if any(not valid(task, k, v) for k, v in fields.items()) or set(TASKS[task]["required"]) - set(fields):
         return None
     return task, fields, keywords

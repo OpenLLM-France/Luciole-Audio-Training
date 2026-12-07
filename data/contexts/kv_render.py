@@ -1,4 +1,5 @@
-"""Render a line of formatted/<Dataset>/full/ for one combination of the key-value constraints.
+"""Render a line of formatted/<Dataset>/full/ for one combination of the prompt settings of the
+transcribe SALM (transcribe_prompt.py / transcribe_prompt.json).
 
 A full line (build_formatted.py) has every marker its dataset annotates, as alternatives taken from
 the real outputs of clean_asr.py, in its Assistant text:
@@ -12,47 +13,94 @@ false: never asked for), case
 (cased_punct, lower_punct: lowercase with punctuation, lower_nopunct: neither, written lowercase),
 numbers (none, digits, words: as in the source), converted (numbers converted from the source),
 unavailable (the marker outputs clean_asr.py dropped the line from: "e", "h", "eh", ""), empty
-(the marker outputs whose text is empty: nothing to transcribe, empty_keys()).
+(the marker outputs whose text is empty: nothing to transcribe, empty_keys()); a diarization line
+(diarization: true) has a turn per line, "<S1> [0.00] <fr> text [1.20]" (a language tag at least at
+each language change), timestamps (false: the transcript only) and transcript (false: no words, the
+timestamps only, VoxCeleb). A code-switching text has a tag at each language change (inline_tags).
+render() and draw() also read custom["duration"] (the audio's, s), set by the caller.
 
 A combination: events, hesitations (bool), case (cased_punct, lower_punct, lower_nopunct,
-cased_nopunct), language_tags (bool); the number format is the file's. render() writes the text,
-prompt() its key-value prompt (kv_prompts.py: an absent key means its default, every constraint
-is stated), check() what the text breaks of it.
+cased_nopunct), language_tags (bool), numbers (the file's), text, speakers, timestamps (bool: the
+layout), source (None: <auto>, else the candidate languages, drawn by draw_source()). render()
+writes the output (a line per segment, transcribe_prompt.format_line), prompt() its prompt, check()
+what the output breaks of it.
 
     from kv_render import draw, render, prompt, check
 """
+import fnmatch
+import itertools
 import re
 
-import kv_prompts
+import transcribe_prompt as TP
 
 MARK_RE = re.compile(r"\{(eh|e|h):([^{}]*)\}")
 TAG_RE = re.compile(r"\[[^\[\]]+\]")
 TAG_LANG_RE = re.compile(r"<[a-z]{2,3}> ?")
+SPLIT_LANG_RE = re.compile(r"<([a-z]{2,3})> ?")
 WORD_CHAR_RE = re.compile(r"[^\W_]")
 PUNCT_RE = re.compile(r"[.,;:!?…،؛؟]")
 # removed for no punctuation: but inside a token (3.5, 12:30, example.com); apostrophes and in-word hyphens stay
 NOPUNCT_RE = re.compile(r"[?!…¿¡،؛؟«»“”„\"()]|[.,;:]+(?=\s|$)|(?:^|(?<=\s))[.,;:]+|(?:^|(?<=\s))[-–—](?=\s|$)")
 CASES = ("cased_punct", "lower_punct", "lower_nopunct", "cased_nopunct")
-NOCASEPUNC = {"cased_punct": "no", "lower_nopunct": "yes", "lower_punct": "lowercase", "cased_nopunct": "nopunct"}
 # the cases a line can be rendered in, from its source case
 CASES_OF = {"cased_punct": CASES, "lower_punct": ("lower_punct", "lower_nopunct"), "lower_nopunct": ("lower_nopunct",)}
-# how often the value that is not the default is asked for (Events / Hesitations: yes, Digits: no),
-# by what the line has (status()): present, absent_line (the dataset annotates it, not in this line:
-# asking for it teaches the model not to make it up), absent_dataset (never annotated, read speech)
+# the languages a superset source list draws its extra candidates from
+LANGUAGES = ("fr", "en", "es", "it", "nl", "de", "pt", "ar")
+# The draw probabilities, to tune. events / hesitations / words: how often the value that is not the
+# default is asked for (Events / Disfluencies: on, Digits: off), by what the line has (status()):
+# present, absent_line (the dataset annotates it, not in this line: asking for it teaches the model
+# not to make it up), absent_dataset (never annotated, read speech).
 WEIGHTS = {"case": {"cased_punct": 0.8, "lower_punct": 0.05, "lower_nopunct": 0.05, "cased_nopunct": 0.05},
+           # language tags asked for, by the languages of the full text: several, or one
            "language_tags": {"switch": 0.5, "same": 0.1},
            "events": {"present": 0.7, "absent_line": 0.4, "absent_dataset": 0.01},
            "hesitations": {"present": 0.7, "absent_line": 0.4, "absent_dataset": 0.01},
            "words": {"present": 0.25, "absent_line": 0.25},
-           "diarization": {"both": 0.25, "transcript": 0.5, "timestamps": 0.25},
-           "language_name": 0.25}
+           # what a line writes, "+"-joined (text, speakers, timestamps; no "text": <no_text>).
+           # diarization: a diarization line (without its transcript, VoxCeleb: the layouts with no
+           # text, their weights renormalized); asr: a line of ASR_TIMESTAMPS (others: text only), never
+           # <speakers> (how many speak in an ASR clip is not known)
+           "layout": {"diarization": {"text+speakers+timestamps": 0.25, "text+speakers": 0.30,
+                                      "text+timestamps": 0.05, "text": 0.05,
+                                      "speakers+timestamps": 0.25, "timestamps": 0.10},
+                      "asr": {"text": 0.8, "text+timestamps": 0.2},
+                      # a diarization line rendered as ASR (custom.layout_profile asr: CVCodeSwitching*)
+                      "asr_turns": {"text": 0.85, "text+timestamps": 0.15}},
+           # the <source> line: auto, the languages of the audio (exact), or them and others
+           # (superset, so that a list does not mean that all its languages are spoken); mono: one
+           # language in the audio, multi: code-switching
+           "source": {"mono": {"auto": 0.4, "exact": 0.4, "superset": 0.2},
+                      "multi": {"auto": 0.4, "exact": 0.4, "superset": 0.2}},
+           # how many languages (of LANGUAGES) a superset list adds
+           "source_extra": {1: 0.3, 2: 0.3, 3: 0.3, 4: 0.1}}
+# WEIGHTS of some files (render_formatted.py): {fnmatch pattern on "<Dataset>/<file name>": {axis: weights}},
+# each axis given replacing that of WEIGHTS, the patterns applied in order (the last match wins).
+WEIGHT_OVERRIDES = {
+    # case and punctuation restored by a model (recasepunc): mostly asked without punctuation
+    # "*recasepunc*": {"case": {"cased_punct": , "lower_punct": , "lower_nopunct": , "cased_nopunct": }},
+}
+
+
+def weights_for(name):
+    """WEIGHTS with the WEIGHT_OVERRIDES whose pattern matches name ("<Dataset>/<file name>")."""
+    out = dict(WEIGHTS)
+    for pattern, axes in WEIGHT_OVERRIDES.items():
+        if fnmatch.fnmatch(name, pattern):
+            out.update(axes)
+    return out
+# "<language>/<dataset_name>" of the ASR datasets whose audio starts with the speech (no leading
+# silence): their lines may be rendered with timestamps, [0.0] text [duration] (a mixed nonspeech
+# line: a turn per region of its clip, custom.nonspeech_spans). Measured 2026-12-04
+# on 20 clips each (energy > max - 30 dB): leading silence p90 <= 0.06 s, trailing median <= 0.03 s
+# (CommonVoice, FLEURS, MLS, Speech-MASSIVE: 0.4-1 s, out)
+ASR_TIMESTAMPS = {f"{l}/Multilingual_TEDx" for l in ("fr", "de", "es", "it", "pt", "ar")} | {
+    "fr/CFPP2000", "fr/CLAPI", "fr/OFROM", "fr/SUMM-RE", "fr/CFPB", "fr/ESLO", "fr/YouTubeFr",
+    "en/PeoplesSpeech", "ar/MGB5"}
 # languages with no case: the case axis is the punctuation only (cased_punct / cased_nopunct, each
-# with the weight of its lowercase twin added), no Lowercase line in the prompts
+# with the weight of its lowercase twin added), always <no_lowercase>
 UNCASED = {"ar"}
-# how often a translation prompt names the source language: compose_ast_prompts.py MENTION, the
-# share of source_target among the mentions that name the target
-SOURCE_SHOWN = 0.30 / (0.55 + 0.30)
 EH_SIDE = {(True, True): 0, (True, False): 1, (False, True): 2, (False, False): 3}
+DIAR_TURN_RE = re.compile(r"^<S(\d+)> \[(\d+(?:\.\d+)?)\] (.*?) ?\[(\d+(?:\.\d+)?)\]$")
 
 
 def strip_markup(text, events, hesitations):
@@ -96,31 +144,168 @@ def text_language(custom):
     return custom.get("target") or custom.get("language")
 
 
-def feasible(custom):
+def language_known(custom):
+    """The languages of the audio, [] when unknown (mul without a list: VoxCeleb)."""
+    if custom.get("languages"):
+        return list(custom["languages"])
+    return [] if custom.get("language") in (None, "mul") else [custom["language"]]
+
+
+BG_TYPES = ("silence", "noise", "music")
+
+
+def nonspeech_turns(text, spans):
+    """[(start, end, full text)] of a mixed nonspeech line, a turn per region of its clip (spans:
+    custom.nonspeech_spans; a background region: its tag alone, {e:[music]|}), or None when the
+    tags of the text are not those of the regions, in order (a [music] of the speech itself)."""
+    if not spans:
+        return None
+    items = []                                   # strings: a {..} group or a plain word
+    pos = 0
+    for m in MARK_RE.finditer(text):
+        items += text[pos:m.start()].split()
+        kind, parts = m[1], m[2].split("|")
+        sides = [0] if kind == "e" else [0, 1] if kind == "eh" else []
+        others = [j for j in range(len(parts)) if j not in sides]
+        moved = False
+        for t in BG_TYPES:
+            tag = f"[{t}]"
+            if not sides or any(tag in parts[j] for j in others):
+                continue
+            if m[0] == f"{{e:{tag}|}}":
+                break                            # the tag alone already
+            rest = None
+            if all(parts[j].rstrip().endswith(tag) for j in sides):
+                for j in sides:
+                    parts[j] = parts[j].rstrip()[: -len(tag)].rstrip()
+                rest, after = f"{{{kind}:{'|'.join(parts)}}}", True
+            elif all(parts[j].lstrip().startswith(tag) for j in sides):
+                for j in sides:
+                    parts[j] = parts[j].lstrip()[len(tag):].lstrip()
+                rest, after = f"{{{kind}:{'|'.join(parts)}}}", False
+            if rest is not None:
+                rest = [rest] if any(parts) else []
+                items += rest + [f"{{e:{tag}|}}"] if after else [f"{{e:{tag}|}}"] + rest
+                moved = True
+            if moved:
+                break
+        if not moved:
+            items.append(m[0])
+        pos = m.end()
+    items += text[pos:].split()
+
+    def bg(x):
+        for t in BG_TYPES:
+            if x in (f"[{t}]", f"{{e:[{t}]|}}"):
+                return t
+        return None
+    tags = [i for i, x in enumerate(items) if bg(x)]
+    if [bg(items[i]) for i in tags] != [r for r, _, _ in spans if r != "speech"]:
+        return None
+    out, prev, k = [], 0, 0
+    for region, start, end in spans:
+        if region == "speech":
+            nxt = tags[k] if k < len(tags) else len(items)
+            chunk = " ".join(items[prev:nxt])
+            if not chunk:
+                return None
+            out.append((start, end, chunk))
+            prev = nxt
+        else:
+            if items[prev:tags[k]]:
+                return None                      # words before a background that follows no speech
+            out.append((start, end, items[tags[k]]))
+            prev = tags[k] + 1
+            k += 1
+    return out if not items[prev:] else None
+
+
+def segments(text, custom):
+    """[{lang, speaker, start, end, text}] of a full text (None: unknown); a language tag splits a
+    turn, its inner bounds unknown. The language of a span: its tag, else the one before, else the
+    line's."""
+    langs = language_known(custom)
+    last = langs[0] if len(langs) == 1 else None
+    if custom.get("diarization"):
+        turns = []
+        for line in text.split("\n"):
+            m = DIAR_TURN_RE.match(line)
+            if not m:
+                raise ValueError(f"not a diarization turn: {line!r}")
+            turns.append((int(m[1]), float(m[2]), float(m[4]), m[3]))
+    elif nonspeech_turns(text, custom.get("nonspeech_spans")):
+        turns = [(None, a, b, t) for a, b, t in nonspeech_turns(text, custom["nonspeech_spans"])]
+    else:
+        duration = custom.get("duration")
+        turns = [(None, 0.0, duration, text)]
+    out = []
+    for speaker, start, end, words in turns:
+        parts = SPLIT_LANG_RE.split(words)           # text, tag, text, tag, text...
+        spans = [(None, parts[0])] + list(zip(parts[1::2], parts[2::2]))
+        spans = [(lang, " ".join(t.split())) for lang, t in spans]
+        spans = [x for i, x in enumerate(spans) if x[1] or (i == len(spans) - 1 and len(spans) == 1)]
+        for i, (lang, t) in enumerate(spans):
+            last = lang or last
+            out.append({"lang": last, "speaker": speaker, "start": start if i == 0 else None,
+                        "end": end if i == len(spans) - 1 else None, "text": t})
+    return out
+
+
+def layouts(custom, text, weights=WEIGHTS):
+    """{layout: weight} of the line (layout: the "+"-joined text, speakers, timestamps it writes)."""
+    w = weights["layout"]
+    if custom.get("diarization"):
+        profile = "asr_turns" if custom.get("layout_profile") == "asr" else "diarization"
+        out = {k: v for k, v in w[profile].items()
+               if ("text" in k.split("+")) == custom.get("transcript", True) or
+               (custom.get("transcript", True) and "text" not in k.split("+"))}
+        if not custom.get("timestamps", True):
+            out = {k: v for k, v in out.items() if "timestamps" not in k.split("+")}
+        return out
+    langs = len({t.strip() for t in TAG_LANG_RE.findall(text)})
+    if "nonspeech_spans" in custom and not nonspeech_turns(text, custom["nonspeech_spans"]):
+        return {"text": 1.0}                     # a mixed clip whose speech is not located
+    if f"{custom.get('language')}/{custom.get('dataset_name')}" in ASR_TIMESTAMPS and \
+            custom.get("duration") and langs <= 1:
+        return dict(w["asr"])
+    return {"text": 1.0}
+
+
+def flags(layout):
+    parts = layout.split("+")
+    return {"text": "text" in parts, "speakers": "speakers" in parts, "timestamps": "timestamps" in parts}
+
+
+def feasible(custom, text=""):
     """{axis: values} the line can be rendered with."""
     cases = list(CASES_OF[custom.get("case", "cased_punct")])
     if text_language(custom) in UNCASED:
         cases = ["cased_punct", "cased_nopunct"] if "cased_punct" in cases else ["cased_nopunct"]
+    tags = custom.get("inline_tags", True) and bool(language_known(custom))
     return {"events": [True, False] if custom.get("events") else [False],
             "hesitations": [True, False] if custom.get("hesitations") else [False],
             "case": cases,
-            "language_tags": [True, False] if custom.get("inline_tags", True) else [False],
-            "diarization": (["both", "transcript", "timestamps"] if custom.get("timestamps", True)
-                            else ["transcript"]) if custom.get("diarization") else [None]}
+            "language_tags": [True, False] if tags else [False],
+            "layout": list(layouts(custom, text))}
 
 
-def n_combinations(custom, formats=("digits",)):
+def inner_switch(custom, text):
+    """A turn of the full text changes language inside (its inner bounds unknown)."""
+    return any(s["start"] is None or s["end"] is None for s in segments(text, custom)
+               if s["text"] or not custom.get("transcript", True))
+
+
+def n_combinations(custom, formats=("digits",), text=""):
     """How many combinations the line really varies in: events / hesitations when its dataset annotates
-    them (not what is asked for at 1 % only), its cases, language tags, and the number format when the
-    line is in both files (a line with no number too: it is right in both)."""
-    f = feasible(custom)
+    them (not what is asked for at 1 % only), its cases, language tags, layouts, and the number
+    format when the line is in both files (a line with no number too: it is right in both)."""
+    f = feasible(custom, text)
     n = len(f["case"]) * len(f["language_tags"])
     n *= 2 if annotated(custom, "events") else 1
     n *= 2 if annotated(custom, "hesitations") else 1
     n *= len(formats)
-    if custom.get("diarization"):        # without the transcript: neither case nor tags
-        n = n * (len(f["diarization"]) - ("timestamps" in f["diarization"])) + ("timestamps" in f["diarization"])
-    return n
+    with_text = sum(flags(l)["text"] for l in f["layout"])
+    return n * with_text + (len(f["layout"]) - with_text) * len(f["language_tags"])
 
 
 def status(custom, text, axis):
@@ -139,9 +324,9 @@ def status(custom, text, axis):
 def pool(custom, text, formats=("digits",), weights=WEIGHTS):
     """[(combination, weight)] of every combination the line allows (number format among `formats`,
     the files the line is in; a marker output clean_asr.py dropped the line from excluded): the
-    product of the weights of its values per axis."""
-    import itertools
-    f = feasible(custom)
+    product of the weights of its values per axis. A layout with no text has one combination per
+    language tags value (case, events, hesitations, numbers unsaid)."""
+    f = feasible(custom, text)
 
     def prob(axis, value):
         if len(f[axis]) == 1:
@@ -154,39 +339,46 @@ def pool(custom, text, formats=("digits",), weights=WEIGHTS):
         case_w = {"cased_punct": case_w["cased_punct"] + case_w["lower_punct"],
                   "cased_nopunct": case_w["cased_nopunct"] + case_w["lower_nopunct"]}
     case_total = sum(case_w[c] for c in f["case"])
-    diar_total = sum(weights["diarization"][d] for d in f["diarization"] if d)
+    layout_w = layouts(custom, text, weights)
+    layout_total = sum(layout_w.values())
+    switch = inner_switch(custom, text)
     out = []
-    for e, h, case, tags, fmt, diar in itertools.product(f["events"], f["hesitations"], f["case"],
-                                                         f["language_tags"], formats, f["diarization"]):
-        if not available(custom, e, h):
+    for e, h, case, tags, fmt, layout in itertools.product(f["events"], f["hesitations"], f["case"],
+                                                           f["language_tags"], formats, f["layout"]):
+        fl = flags(layout)
+        if fl["timestamps"] and tags and switch:     # a line at each language change: no time for it
             continue
-        w = prob("events", e) * prob("hesitations", h) * prob("language_tags", tags) \
-            * case_w[case] / case_total
-        if len(formats) > 1:
-            p = weights["words"][status(custom, text, "words")]
-            w *= p if fmt == "words" else 1 - p
-        combo = {"events": e, "hesitations": h, "case": case, "language_tags": tags, "numbers": fmt}
-        if diar:
-            if diar == "timestamps":         # no text: one combination, its case and tags unsaid
-                if case != f["case"][0] or tags:
-                    continue
-                w = 1.0
-            w *= weights["diarization"][diar] / diar_total
-            combo["diarization"] = diar
-        out.append((combo, w))
+        if not fl["text"]:
+            if e or h or case != f["case"][0] or fmt != formats[0]:
+                continue
+            w = prob("language_tags", tags)
+        else:
+            if not available(custom, e, h):
+                continue
+            w = prob("events", e) * prob("hesitations", h) * prob("language_tags", tags) \
+                * case_w[case] / case_total
+            if len(formats) > 1:
+                p = weights["words"][status(custom, text, "words")]
+                w *= p if fmt == "words" else 1 - p
+        w *= layout_w[layout] / layout_total
+        out.append(({"events": e, "hesitations": h, "case": case, "language_tags": tags, "numbers": fmt,
+                     **fl}, w))
     return out
 
 
-def default_combination(custom):
-    """Every value by default (the case of the source when it has no other), or None when the
-    output without markers dropped the line."""
+def default_combination(custom, text=""):
+    """Every value by default (the case of the source when it has no other; a diarization line: its
+    first layout, all it can say; <source><auto>), or None when the output without markers dropped the line."""
     if not available(custom, False, False):
         return None
-    f = feasible(custom)
-    combo = {"events": False, "hesitations": False, "case": f["case"][0], "language_tags": False, "numbers": "digits"}
-    if custom.get("diarization"):
-        combo["diarization"] = f["diarization"][0]
-    return combo
+    f = feasible(custom, text)
+    switch = inner_switch(custom, text)
+    layout = next((l for l in f["layout"] if not (flags(l)["timestamps"] and switch)), None) \
+        if custom.get("diarization") else "text"
+    if layout is None:
+        return None
+    return {"events": False, "hesitations": False, "case": f["case"][0], "language_tags": False,
+            "numbers": "digits", **flags(layout), "source": None}
 
 
 def draw(rng, custom, text, k=1, formats=("digits",), weights=WEIGHTS):
@@ -200,6 +392,26 @@ def draw(rng, custom, text, k=1, formats=("digits",), weights=WEIGHTS):
     return out
 
 
+def choice(rng, weights):
+    return rng.choices(list(weights), weights=list(weights.values()))[0]
+
+
+def draw_source(rng, custom, weights=WEIGHTS):
+    """The candidate languages of the <source> line (None: <auto>), in random order: the languages
+    of the audio, with extra ones from LANGUAGES for a superset (never the target)."""
+    langs = language_known(custom)
+    if not langs:
+        return None
+    kind = choice(rng, weights["source"]["multi" if len(langs) > 1 else "mono"])
+    if kind == "auto":
+        return None
+    if kind == "superset":
+        others = [l for l in LANGUAGES if l not in langs and l != custom.get("target")]
+        langs = langs + rng.sample(others, min(choice(rng, weights["source_extra"]), len(others)))
+    rng.shuffle(langs)
+    return langs
+
+
 def strip_punctuation(text):
     """The punctuation removed (NOPUNCT_RE), again while a removal uncovers more ("seq.)." -> "seq")."""
     while True:
@@ -207,10 +419,6 @@ def strip_punctuation(text):
         if out == text:
             return out
         text = out
-
-
-DIAR_OUT_RE = re.compile(r"^<S\d+>(?: \[(?P<start>\d+(?:\.\d+)?)\])?(?P<words> (?!\[\d).*?)?(?: \[\d+(?:\.\d+)?\])?$")
-DIAR_TURN_RE = re.compile(r"^(<S\d+>) \[(\d+(?:\.\d+)?)\] (.*?) ?\[(\d+(?:\.\d+)?)\]$")
 
 
 def render_text(out, custom, combo):
@@ -222,128 +430,105 @@ def render_text(out, custom, combo):
     return out
 
 
-def render_diarization(text, custom, combo):
-    """A full diarization text (a turn per line, "<S1> [0.00] <fr> text [1.20]") in the combination's
-    format: both (that), transcript ("<S1> <fr> text"), timestamps ("<S1> [0.00] [1.20]")."""
-    lines, pending = [], None                       # pending: the tag of a turn left out
-    for line in text.split("\n"):
-        m = DIAR_TURN_RE.match(line)
-        if not m:
-            raise ValueError(f"not a diarization turn: {line!r}")
-        speaker, start, words, end = m.groups()
-        if combo["diarization"] == "timestamps":
-            lines.append(f"{speaker} [{start}] [{end}]")
-            continue
-        if not combo["language_tags"]:
-            words = " ".join(TAG_LANG_RE.sub(" ", words).split())
-        words = render_text(words, custom, combo).strip()
-        if not WORD_CHAR_RE.search(TAG_LANG_RE.sub(" ", words)):
-            tags = TAG_LANG_RE.findall(words)
-            pending = tags[-1].strip() if tags else pending
-            continue                                  # a turn left with nothing to write
-        if pending and not words.startswith("<"):
-            words = f"{pending} {words}"
-        pending = None
-        lines.append(f"{speaker} [{start}] {words} [{end}]" if combo["diarization"] == "both"
-                     else f"{speaker} {words}")
-    return "\n".join(lines)
+def has_words(text):
+    return bool(WORD_CHAR_RE.search(TAG_RE.sub(" ", text)))
 
 
 def render(text, custom, combo):
-    """The Assistant text of the combination (numbers: those of the file)."""
-    if custom.get("diarization"):
-        return render_diarization(text, custom, combo)
-    out = strip_markup(text, combo["events"], combo["hesitations"])
-    if is_empty(TAG_LANG_RE.sub(" ", out), combo["events"]):
-        return ""                                    # nothing to transcribe
-    if combo["case"] in ("lower_nopunct", "cased_nopunct"):
-        out = strip_punctuation(out)
-    if combo["case"] in ("lower_punct", "lower_nopunct"):
-        out = out.lower()
-    if "inline_tags" in custom:                      # code-switching: a tag at each language change
-        if not combo["language_tags"]:
-            out = " ".join(TAG_LANG_RE.sub(" ", out).split())
-    elif combo["language_tags"] and WORD_CHAR_RE.search(TAG_RE.sub(" ", out)):
-        out = f"<{custom['language']}> {out}"
-    return out
+    """The Assistant text of the combination (numbers: those of the file): a line per segment
+    (transcribe_prompt.format_line), consecutive segments merged while neither the speaker (asked
+    for or not) nor, with language tags, the language changes; every segment its own line with
+    timestamps."""
+    lines = []
+    for seg in segments(text, custom):
+        words = None
+        if combo["text"]:
+            words = render_text(strip_markup(seg["text"], combo["events"], combo["hesitations"]), custom, combo)
+            if is_empty(words, combo["events"]):
+                continue                             # nothing to write in this segment
+        lang = seg["lang"] if combo["language_tags"] and (words is None or has_words(words)) else None
+        if combo["language_tags"] and lang is None and words is None:
+            raise ValueError("no language for a tag")
+        # a new line at each change of speaker (written or not) or, with tags, of language
+        key = (seg["speaker"], seg["lang"] if combo["language_tags"] else None)
+        if lines and not combo["timestamps"] and lines[-1]["key"] == key:
+            last = lines[-1]
+            last["text"] = " ".join(x for x in (last["text"], words) if x) or None
+            last["lang"] = last["lang"] or lang
+            continue
+        if combo["timestamps"] and (seg["start"] is None or seg["end"] is None):
+            raise ValueError("a segment with no time")
+        lines.append({"key": key, "lang": lang, "speaker": seg["speaker"] if combo["speakers"] else None, "text": words,
+                      "start": seg["start"] if combo["timestamps"] else None,
+                      "end": seg["end"] if combo["timestamps"] else None})
+    if combo["timestamps"]:
+        lines.sort(key=lambda l: l["start"])
+    return "\n".join(TP.format_line(l["lang"], l["speaker"], l["start"], l["end"], l["text"]) for l in lines)
 
 
-def prompt(rng, combo, number_format, custom=None):
-    """The key-value prompt of the combination; number_format: digits or words (the file's). A line
-    with a `target` is a translation (Task: translate, Language: <target>, Source language: <audio>
-    SOURCE_SHOWN of the time); a text language with no case (UNCASED) gets no Lowercase line."""
+def prompt(rng, combo, number_format, custom=None, out_text=None):
+    """The prompt of the combination; number_format: digits or words (the file's). A line with a
+    `target` is a translation (<target><xx>); the source drawn when the combination has none. A
+    verbatim transcript (custom.verbatim: the diarization corpora, hesitations kept) states
+    <disfluencies>; a diarization line with no number conversion (no custom.converted) states
+    <digits> when the output (out_text) has some, else <no_digits>. No text: the style by default."""
     custom = custom or {}
-    if custom.get("diarization"):
-        return diarization_prompt(rng, combo, custom)
-    target, uncased = custom.get("target"), text_language(custom) in UNCASED
-    fields = [("Punctuation", "no" if combo["case"] == "cased_nopunct" else "yes")] if uncased else \
-        kv_prompts.fields_of({"nocasepunc": NOCASEPUNC[combo["case"]]})
-    constraints = {"events": "yes" if combo["events"] else "no", "numbers": number_format,
-                   "language_tags": "yes" if combo["language_tags"] else "no"}
-    if target:
-        fields = [("Language", f"<{target}>")] + fields
-        if "languages" not in custom and rng.random() < SOURCE_SHOWN:   # code-switching: never one source
-            fields.append(("Source language", f"<{custom['language']}>"))
-    else:
-        constraints.update({"disfluencies": "yes" if combo["hesitations"] else "no", "language": "source"})
-    return kv_prompts.compose(rng, "translate" if target else "transcribe",
-                              fields + kv_prompts.fields_of(constraints), omit=("Lowercase",) if uncased else ())
+    source = combo["source"] if "source" in combo else draw_source(rng, custom)
+    settings = {"source": source, "target": custom.get("target"), "text": combo["text"],
+                "language_tags": combo["language_tags"], "speakers": combo["speakers"],
+                "timestamps": combo["timestamps"]}
+    if combo["text"]:
+        diar = bool(custom.get("diarization"))
+        settings.update(
+            lowercase=combo["case"] in ("lower_punct", "lower_nopunct") and text_language(custom) not in UNCASED,
+            punctuation=combo["case"] in ("cased_punct", "lower_punct"),
+            events=combo["events"],
+            disfluencies=combo["hesitations"] or bool(custom.get("verbatim")),
+            digits=number_format == "digits" if not (diar and "converted" not in custom and out_text is not None)
+            else any(re.search(r"\d", l["text"] or "") for l in TP.parse_output(out_text)))
+    return TP.compose(settings)
 
 
-def diarization_prompt(rng, combo, custom):
-    """Task: diarize, Language (auto, or the target of a translation), Timestamps, Transcript, and
-    the case and language tags of the transcript when there is one."""
-    diar, uncased = combo["diarization"], text_language(custom) in UNCASED
-    fields = [("Language", f"<{custom['target']}>" if custom.get("target") else "auto"),
-              ("Timestamps", "no" if diar == "transcript" else "yes"),
-              ("Transcript", "no" if diar == "timestamps" else "yes")]
-    omit = ("Lowercase", "Punctuation", "Language tags") if diar == "timestamps" else \
-        ("Lowercase",) if uncased else ()
-    if diar != "timestamps":
-        fields += [("Punctuation", "no" if combo["case"] == "cased_nopunct" else "yes")] if uncased else \
-            kv_prompts.fields_of({"nocasepunc": NOCASEPUNC[combo["case"]]})
-        fields += kv_prompts.fields_of({"language_tags": "yes" if combo["language_tags"] else "no"})
-    return kv_prompts.compose(rng, "diarize", fields, omit=omit)
-
-
-def check(text, combo, number_format, hesitation_words=(), number_analyse=None):
+def check(text, combo, number_format, hesitation_words=(), number_analyse=None, diarization=False):
     """The constraints of the combination the rendered text breaks (empty: coherent).
     hesitation_words: the written hesitations of the language (euh, hmm); number_analyse: text ->
-    (some number in digits, some in words), clean_asr.py NumberFormat.analyse."""
-    bad = []
-    if "diarization" in combo:
-        turns = [DIAR_OUT_RE.match(line) for line in text.split("\n")]
-        if not text or any(t is None for t in turns):
-            return ["diarization format"]
-        words = [t["words"] or "" for t in turns]
-        if any(bool(t["start"]) != (combo["diarization"] != "transcript") for t in turns) or \
-                any(bool(w.strip()) != (combo["diarization"] != "timestamps") for w in words):
-            bad.append("diarization format")
-        text = " ".join(words)
-        if combo["diarization"] == "timestamps":
-            return bad
-        combo = {**combo, "events": True, "hesitations": True}       # neither is a constraint here
+    (some number in digits, some in words), clean_asr.py NumberFormat.analyse. diarization: neither
+    events nor hesitations are constraints (kept as transcribed), an empty output is wrong."""
+    if text == "":
+        return ["empty"] if diarization or not combo["text"] else []
+    bad = set()
+    lines = TP.parse_output(text)
+    for l in lines:
+        if (l["speaker"] is not None) != combo["speakers"]:
+            bad.add("speakers")
+        if (l["start"] is not None) != combo["timestamps"] or (l["end"] is not None) != combo["timestamps"]:
+            bad.add("timestamps")
+        if bool(l["text"]) != combo["text"]:
+            bad.add("text")
+        if TAG_LANG_RE.search(l["text"] or "") or "<S" in (l["text"] or ""):
+            bad.add("language_tags")
+        wants_tag = combo["language_tags"] and (not combo["text"] or has_words(l["text"] or ""))
+        if (l["lang"] is not None) != wants_tag:
+            bad.add("language_tags")
+    if not combo["text"]:
+        return sorted(bad)
+    if diarization:
+        combo = {**combo, "events": True, "hesitations": True}
         hesitation_words, number_analyse = (), None
-        if bool(TAG_LANG_RE.search(text)) != combo["language_tags"]:
-            bad.append("language_tags")
-        text = " ".join(TAG_LANG_RE.sub(" ", text).split())
-        combo["language_tags"] = False
-    body = " ".join(TAG_LANG_RE.sub(" ", text).split())
+    body = " ".join(l["text"] for l in lines if l["text"])
     plain = TAG_RE.sub(" ", body)
     if combo["case"] in ("lower_punct", "lower_nopunct") and any(c.isupper() for c in plain):
-        bad.append("uppercase")
+        bad.add("uppercase")
     if combo["case"] in ("lower_nopunct", "cased_nopunct") and NOPUNCT_RE.search(plain):
-        bad.append("punctuation")
+        bad.add("punctuation")
     if not combo["events"] and TAG_RE.search(body):
-        bad.append("events")
+        bad.add("events")
     if not combo["hesitations"] and hesitation_words:
         words = {w.strip(".,;:!?…").lower() for w in plain.split()}
         if words & set(hesitation_words):
-            bad.append("hesitations")
-    if (text != body) != (combo["language_tags"] and bool(WORD_CHAR_RE.search(plain))):
-        bad.append("language_tags")
+            bad.add("hesitations")
     if number_analyse is not None:
         digits, words = number_analyse(body)
         if (number_format == "digits" and words) or (number_format == "words" and digits):
-            bad.append("numbers")
-    return bad
+            bad.add("numbers")
+    return sorted(bad)

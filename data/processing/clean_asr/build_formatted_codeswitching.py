@@ -7,17 +7,22 @@ data/contexts/kv_render.py, as build_formatted.py does for the datasets of the c
 Their text is already clean (CVCodeSwitching*: clean/ CommonVoice clips and clean/ AST
 translations; CS-FLEURS: as imported), so no filter runs. The Assistant text of a full line carries
 a language tag at each language change (`custom.inline_tags`), that the renderer keeps or removes:
-  CVCodeSwitching     the transcript of each clip, after the tag of its language
-  CVCodeSwitchingAST  the translation of each clip into the target (`custom.target`), after the tag
-                      of the clip's language (the language of the audio)
+  CVCodeSwitching     a turn per clip, "<S1> [0.00] <fr> text [2.74]" (speakers in order of
+                      appearance, the clip's times in the audio, the transcript after its language tag)
+  CVCodeSwitchingAST  the same with the translation of each clip into the target (`custom.target`),
+                      after the tag of the clip's language (the language of the audio)
   CS-FLEURS           the `**embedded**` spans of custom_metadata.marked_text (xtts/train) give the
                       tags; a line without them (the test sets) gets none, and is never asked for tags
+CVCodeSwitching* lines are diarization lines (custom.diarization) written to two datasets: formatted/<Dataset>/
+(custom.layout_profile asr: rendered as ASR, never with speakers, kv_render WEIGHTS["layout"]["asr_turns"])
+and formatted/<Dataset>_diarization/ (the diarization layouts), the same full/ text.
 Numbers: CVCodeSwitching* converted clip by clip (the clip's language, or the target), into digits
 and into words as in build_formatted.py; CS-FLEURS, whose sentences mix two languages, is not
 converted: a line goes to the file of its format, judged with the rules of its matrix language
 (no number: digits file; mixed: rejected). No events nor hesitations.
 
     python data/processing/clean_asr/build_formatted_codeswitching.py --datasets CVCodeSwitching CVCodeSwitchingAST CS-FLEURS
+      -> formatted/CVCodeSwitching, CVCodeSwitching_diarization, CVCodeSwitchingAST, CVCodeSwitchingAST_diarization, CS-FLEURS
 """
 import argparse
 import glob
@@ -47,6 +52,17 @@ def tagged(segments):
         out.append((f"<{lang}> " if lang != last else "") + " ".join(text.split()))
         last = lang
     return " ".join(out)
+
+
+def turns_text(segments, texts):
+    """The full text of CVCodeSwitching* clips: a turn per clip "<S1> [0.00] <fr> text [2.74]"
+    (texts: [(tag, text)] in the order of the segments; a clip with no text: its times only)."""
+    speakers, out = {}, []
+    for seg, (tag, text) in zip(segments, texts):
+        label = speakers.setdefault(seg["speaker"], f"<S{len(speakers) + 1}>")
+        text = " ".join(text.split())
+        out.append(f"{label} [{seg['start']:.2f}] " + (f"<{tag}> {text} " if text else "") + f"[{seg['end']:.2f}]")
+    return "\n".join(out)
 
 
 def cs_fleurs_segments(meta):
@@ -98,9 +114,14 @@ def main():
     args = p.parse_args()
     b = Builder()
     for name in args.datasets:
-        out_dir = os.path.join(args.root, "formatted", name)
-        os.makedirs(os.path.join(out_dir, "source"), exist_ok=True)
-        os.makedirs(os.path.join(out_dir, "full"), exist_ok=True)
+        # (dataset, custom added): CVCodeSwitching* also as diarization, from the same text
+        targets = [(name, {})] if name == "CS-FLEURS" else \
+            [(name, {"layout_profile": "asr"}), (f"{name}_diarization", {})]
+        dirs = {t: os.path.join(args.root, "formatted", t) for t, _ in targets}
+        for d in dirs.values():
+            os.makedirs(os.path.join(d, "source"), exist_ok=True)
+            os.makedirs(os.path.join(d, "full"), exist_ok=True)
+        out_dir = dirs[name]
         for path in sorted(glob.glob(os.path.join(args.root, name, "*.jsonl"))):
             base = os.path.splitext(os.path.basename(path))[0]
             if base == "plan":
@@ -109,10 +130,12 @@ def main():
             if os.path.exists(full + "_digits.jsonl") and not args.overwrite:
                 print(f"skip {path}: in {out_dir}/full (use --overwrite)")
                 continue
-            src_copy = os.path.join(out_dir, "source", os.path.basename(path))
-            shutil.copyfile(path, src_copy)
+            for d in dirs.values():
+                src_copy = os.path.join(d, "source", os.path.basename(path))
+                shutil.copyfile(path, src_copy)
             stats = Counter()
-            outs = {f: open(f"{full}_{f}.jsonl.tmp", "w", encoding="utf-8") for f in FORMATS}
+            outs = {(t, f): open(os.path.join(dirs[t], "full", f"{base}_{f}.jsonl.tmp"), "w", encoding="utf-8")
+                    for t, _ in targets for f in FORMATS}
             rejected = open(f"{full}_rejected.jsonl.tmp", "w", encoding="utf-8")
 
             def reject(rec, reason, **kw):
@@ -148,6 +171,7 @@ def main():
                     custom["numbers"] = num
                 else:
                     custom["languages"] = sorted(set(meta["languages"]))
+                    custom["diarization"] = True
                     if target:
                         custom["target"] = target
                     segs3 = [(target or s["lang"], s["lang"], s["target_text"] if target else s["text"])
@@ -159,19 +183,26 @@ def main():
                     if isinstance(segs, str):
                         reject(rec, "conversion_failed", format=fmt, detail=segs)
                         continue
-                    text = tagged(segs) if custom["inline_tags"] else " ".join(segs[0][1].split())
-                    out = {"id": rec["id"], "conversations": audio + [{"from": "Assistant", "value": text, "type": "text"}],
-                           "custom": {**custom, "converted": fmt != custom["numbers"] and custom["numbers"] != "none"}}
-                    if kv_render.is_empty(kv_render.TAG_LANG_RE.sub(" ", text), False):
-                        out["custom"]["empty"] = [""]
-                    outs[fmt].write(json.dumps(out, ensure_ascii=False) + "\n")
+                    if custom.get("diarization"):
+                        text = turns_text(meta["segments"], segs)
+                    else:
+                        text = tagged(segs) if custom["inline_tags"] else " ".join(segs[0][1].split())
+                    words = " ".join(t for _, t in segs)
+                    for t, extra in targets:
+                        out = {"id": rec["id"], "conversations": audio + [{"from": "Assistant", "value": text, "type": "text"}],
+                               "custom": {**custom, "dataset_name": t, **extra,
+                                          "converted": fmt != custom["numbers"] and custom["numbers"] != "none"}}
+                        if kv_render.is_empty(words, False):
+                            out["custom"]["empty"] = [""]
+                        outs[(t, fmt)].write(json.dumps(out, ensure_ascii=False) + "\n")
                     stats[fmt] += 1
                     written = True
                 stats["kept" if written else "lost"] += 1
             for h in list(outs.values()) + [rejected]:
                 h.close()
                 os.replace(h.name, h.name[:-4])
-            json.dump(dict(stats), open(f"{full}_stats.json", "w"), indent=1)
+            for d in dirs.values():
+                json.dump(dict(stats), open(os.path.join(d, "full", f"{base}_stats.json"), "w"), indent=1)
             print(f"{name}/{base}: {dict(stats)}")
 
 

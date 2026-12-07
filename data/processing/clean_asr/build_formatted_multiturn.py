@@ -1,13 +1,13 @@
-"""formatted/CVMultiTurn: multi-turn conversations of key-value prompts over CommonVoice clips, built
+"""formatted/CVMultiTurn: multi-turn conversations of transcribe prompts over CommonVoice clips, built
 from the formatted/ CommonVoice ASR and AST lines (their full/ texts, rendered by kv_render.py).
 
     nemo/asr/<lang>/formatted/CommonVoice/full/train_{digits,words}.jsonl            the transcripts
     nemo/ast/<src>-<tgt>/formatted/CommonVoice<SRC>2<TGT>/full/train_{digits,words}.jsonl  the translations
     nemo/misc/multilang/formatted/VoxLingua_lang_identification/full/train.jsonl     shared_prompt LID clips
         -> nemo/misc/multilang/formatted/CVMultiTurn/
-             per_turn/train.jsonl       a kv prompt at each turn (transcribe, translate, identify language)
+             per_turn/train.jsonl       a prompt at each turn (transcribe, translate, identify language)
                                         about the current clip; a turn that moves to a new clip carries it
-             shared_prompt/train.jsonl  one kv prompt, then several clips each answered by it
+             shared_prompt/train.jsonl  one prompt, then several clips each answered by it
 
 Tasks: transcribe, translate, identify language only. A clip joins its transcript and translations on
 the clip stem (common_voice_fr_19344297): a French clip has the transcript and 7 translations, the
@@ -20,8 +20,8 @@ drawn by kv_render.draw.
 
 shared_prompt: 2-5 clips (CLIPS_SHARED), a task by SHARED_TASKS; the combination drawn for the first
 clip, the next clips among those it is feasible for (the same text language, case, number format);
-with Source language in the prompt, all the clips in it; Language: auto lets the clips of a
-transcription be in different languages. identify language clips come from VoxLingua (106 languages).
+the next clips in the languages of its <source> list when it has one (<auto>: a transcription's clips
+in any language). identify language (<no_text><language_tags>, the tag) clips come from VoxLingua (106 languages).
 
     python data/processing/clean_asr/build_formatted_multiturn.py [--n 1000000] [--overwrite]
 """
@@ -38,13 +38,11 @@ import clean_asr as C
 
 sys.path.insert(0, os.path.join(C.REPO_ROOT, "data", "contexts"))
 sys.path.insert(0, os.path.join(C.REPO_ROOT, "data", "datasets2nemo", "multilang"))
-import kv_prompts  # noqa: E402
 import kv_render  # noqa: E402
-from voxlingua107_languages import LANGUAGES  # noqa: E402
+import transcribe_prompt as TP  # noqa: E402
 
 ROOT = os.path.join(os.environ["DATA_FOLDER"], "nemo")
 OUT = os.path.join(ROOT, "misc", "multilang", "formatted", "CVMultiTurn")
-NAMES = {code: name for code, name, _ in LANGUAGES.values()}
 LANGS = ["fr", "en", "de", "es", "it", "nl", "pt", "ar"]
 FIRST_LANG = {"fr": 0.55, "en": 0.35, "other": 0.10}
 CLIPS = {1: 0.85, 2: 0.11, 3: 0.04}
@@ -99,9 +97,12 @@ def lid_clips():
     return out
 
 
-def lid_turn(rng, lang, name):
-    prompt = kv_prompts.compose(rng, "identify language", [("Language name", "yes" if name else "no")])
-    return prompt, NAMES[lang] if name else f"<{lang}>"
+LID_PROMPT = TP.compose({"text": False, "language_tags": True})
+
+
+def lid_turn(lang):
+    """(prompt, answer) of a language identification turn: <no_text><language_tags>, the tag."""
+    return LID_PROMPT, TP.format_line(lang)
 
 
 def formats_of(item):
@@ -160,7 +161,7 @@ def per_turn(rng, clips, by_lang):
                 rng.choice([t for t in left if t != "identify language"] or left)
             left.remove(task)
             if task == "identify language":
-                prompt, text = lid_turn(rng, clip["lang"], rng.random() < kv_render.WEIGHTS["language_name"])
+                prompt, text = lid_turn(clip["lang"])
             else:
                 r = render(rng, clip["items"][task])
                 if r is None:
@@ -180,10 +181,9 @@ def shared_prompt(rng, clips, by_lang, lid):
     n = choice(rng, CLIPS_SHARED)
     conv = []
     if task == "identify language":
-        prompt, _ = lid_turn(rng, "fr", name := rng.random() < kv_render.WEIGHTS["language_name"])
-        conv.append({"from": "User", "value": prompt, "type": "text"})
+        conv.append({"from": "User", "value": LID_PROMPT, "type": "text"})
         for audio, lang in rng.sample(lid, n):
-            conv += [dict(audio), {"from": "Assistant", "value": NAMES[lang] if name else f"<{lang}>", "type": "text"}]
+            conv += [dict(audio), {"from": "Assistant", "value": lid_turn(lang)[1], "type": "text"}]
         return conv, task
     if task == "translate":
         target = rng.choice(LANGS)
@@ -191,14 +191,16 @@ def shared_prompt(rng, clips, by_lang, lid):
         sources = [x for x in LANGS if x != target] if target == "fr" else ["fr"]
     else:
         key, sources = "transcribe", None
-    combo, source_named, tries = None, False, 0
+    combo, source, tries = None, None, 0
     while len(conv) < 1 + 2 * n and tries < 20 * n:
         tries += 1
-        if sources is None:
+        allowed = [l for l in (sources or LANGS) if not source or l in source]
+        if not allowed:
+            break
+        if sources is None and not source:
             stem = draw_clip(rng, by_lang)
         else:
-            lang = conv_lang if source_named else rng.choice(sources)
-            stem = rng.choice(by_lang[lang])
+            stem = rng.choice(by_lang[rng.choice(allowed)])
         clip = clips[stem]
         if key not in clip["items"] or any(t.get("value") == clip["audio"]["value"] for t in conv):
             continue
@@ -207,8 +209,7 @@ def shared_prompt(rng, clips, by_lang, lid):
             continue
         prompt, text, c = r
         if combo is None:
-            combo, conv_lang = c, clip["lang"]
-            source_named = "Source language:" in prompt
+            combo, source = c, TP.parse(prompt)[0]["source"]     # the next clips in its languages
             conv.append({"from": "User", "value": prompt, "type": "text"})
         conv += [dict(clip["audio"]), {"from": "Assistant", "value": text, "type": "text"}]
     return conv, key.split(":")[0]

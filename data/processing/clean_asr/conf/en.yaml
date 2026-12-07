@@ -1,7 +1,7 @@
 # Text cleaning of the English ASR manifests: context/<Dataset>/ -> clean/<Dataset>/, same file names.
 #   python data/processing/clean_asr/clean_asr.py data/processing/clean_asr/conf/en.yaml --datasets VoxPopuli [--dry-run --limit 10000]
 # The dataset entries are written as in conf/fr.yaml (its header says how). Each one lists only the
-# filters that change something in it. The disfluency model is French: hesitations go by the rules.
+# filters that change something in it. Hesitations go by the rules, except PeoplesSpeech (disfluency_model, lang en).
 # Text kept from context/: Yodas is the Granary text as is, punctuation included (no rebuild as in fr).
 # AMI and ICSI come from their raw transcripts: datasets2nemo/en/meetings_asr_en.sh writes clean/<Dataset>/intermediate/.
 # GigaSpeech: datasets2nemo/jz/gigaspeech2nemo.slurm (on JZ) writes clean/GigaSpeech/intermediate/, then runs this config.
@@ -104,7 +104,7 @@ datasets:
       - disfluencies: {lang: en, truncations: false}   # "word-" is mostly a word cut by the cue
       - finish
 
-  Yodas:                           # no event tag in the Granary text
+  Yodas:                           # no event tag in the Granary text; clean/ only, not in formatted/ (Yodas2: same videos)
     input: context/Yodas/train.jsonl
     output: clean/Yodas
     outputs: [base, disfluencies]  # subtitles leave out part of the hesitations: 1.5 % of lines have some
@@ -130,11 +130,13 @@ datasets:
       - speech_rate
       - normalize_spacing
 
-  PeoplesSpeech:                   # clean subset, lowercase, no punctuation, hesitations almost never written
+  PeoplesSpeech:                   # clean subset, lowercase, no punctuation, verbatim: repeats and false starts ("in a in a"), hesitations almost never written
     input: clean/PeoplesSpeech/intermediate/*.jsonl   # from datasets2nemo/jz/peoples_speech2nemo.py
     output: clean/PeoplesSpeech
+    outputs: [base, disfluencies]
     nocasepunc: true
-    filters: [{fill_duration: {durations: clean/PeoplesSpeech/intermediate/audio_durations.tsv}}, {audio_bounds: {durations: clean/PeoplesSpeech/intermediate/audio_durations.tsv}}, speech_rate, normalize_spacing]
+    filters: [{fill_duration: {durations: clean/PeoplesSpeech/intermediate/audio_durations.tsv}}, {audio_bounds: {durations: clean/PeoplesSpeech/intermediate/audio_durations.tsv}}, speech_rate,
+              disfluency_model: {lang: en, postfilter: true}, normalize_spacing]
 
   SLUE-SQA5:                       # Wikipedia passages read aloud, whole 40 s files cut mid-sentence: no final period to add
     input: clean/SLUE-SQA5/intermediate/train.jsonl   # datasets2nemo/en/slue-phase-2-sqa5.py --asr (train only: SLUE is an evaluation set)

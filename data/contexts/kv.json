@@ -1,7 +1,19 @@
 {
-  "fraction": 0.10,
+  "fraction": 0.0,
+  "fraction_doc": "share of kv prompts in the clean/ composers (compose_asr_prompts.py, compose_ast_prompts.py); 0: clean/ keeps natural-language prompts only, the kv prompts are for formatted/ (kv_render.py)",
   "default_shown": 0.5,
   "keywords": "Keywords",
+  "format": "tokens",
+  "tokens": {
+    "doc": "format tokens: one token per task, key and yes/no/auto value (<transcribe>, <lowercase> <on>), language values as their tag; format text: `Task: transcribe`, `Lowercase: yes`",
+    "tasks": {"transcribe": "<transcribe>", "translate": "<translate>", "diarize": "<diarize>",
+              "identify language": "<identify_language>", "verify speaker": "<verify_speaker>"},
+    "keys": {"Language": "<language>", "Source language": "<source_language>", "Lowercase": "<lowercase>",
+             "Punctuation": "<punctuation>", "Events": "<events>", "Hesitations": "<disfluencies>",
+             "Digits": "<digits>", "Language tags": "<language_tags>", "Timestamps": "<timestamps>",
+             "Transcript": "<transcript>", "Language name": "<language_name>", "Keywords": "<keywords>"},
+    "values": {"yes": "<on>", "no": "<off>", "auto": "<auto>"}
+  },
   "keys": {
     "Language": {"values": ["auto", "<tag>"], "default": "auto",
                  "doc": "transcribe: auto, the language of the audio (never a code); translate: the target tag"},

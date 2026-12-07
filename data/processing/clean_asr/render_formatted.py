@@ -1,5 +1,6 @@
 """formatted/<Dataset>/full/ -> training manifests: each line rendered in combinations of the
-key-value constraints drawn among those it allows (data/contexts/kv_render.py), with its prompt.
+prompt settings drawn among those it allows (data/contexts/kv_render.py), with its prompt
+(data/contexts/transcribe_prompt.py; its <source> line drawn by kv_render.draw_source).
 
     full/<name>_digits.jsonl + full/<name>_words.jsonl -> rendered/<name>.jsonl
 
@@ -8,7 +9,7 @@ the first K below the first N, then K from N on (default 1,5:2,25:4: uncased rea
 1 line, cased read speech 2, speech with events and hesitations 4). The combinations of a line are
 drawn one by one without replacement from all those it allows (kv_render.pool: number format
 included, the digits and the words file give one each), each weighted by the product of
-kv_render.WEIGHTS over its axes (numbers in words: 0.3 on a line with numbers, 0.01 on a line with
+kv_render.WEIGHTS over its axes (kv_render.WEIGHT_OVERRIDES: per file) (numbers in words: 0.3 on a line with numbers, 0.01 on a line with
 none). A line rendered empty (nothing to transcribe) is kept --empty-fraction of the time
 (clean_asr.py empty_fraction), always in _nonspeech / _silence files (silence_empty_fraction).
 Every rendered line is checked (kv_render.check: case, punctuation, events,
@@ -41,7 +42,15 @@ EVAL_RE = re.compile(r"(dev|test|validation)(_|\b)")       # dev, test, test_rea
 
 
 def key(combo, fmt):
-    return (combo["events"], combo["hesitations"], combo["case"], combo["language_tags"], fmt, combo.get("diarization"))
+    layout = "+".join(k for k in ("text", "speakers", "timestamps") if combo[k])
+    source = "auto" if not combo.get("source") else f"{len(combo['source'])} languages"
+    return (combo["events"], combo["hesitations"], combo["case"], combo["language_tags"], fmt, layout, source)
+
+
+def with_duration(d):
+    """The custom of a full line with the duration of its audio (kv_render: ASR timestamps)."""
+    audio = next((t for t in d["conversations"] if t.get("type") == "audio"), {})
+    return {**d["custom"], "duration": audio.get("duration")}
 
 
 def copies_rule(spec):
@@ -64,7 +73,6 @@ def main():
     p.add_argument("--overwrite", action="store_true")
     args = p.parse_args()
 
-    weights = {**kv_render.WEIGHTS, **({"language_tags": args.language_tags} if args.language_tags is not None else {})}
     hesitations = [form for form, _ in C.Disfluencies.forms(args.lang)] if args.lang else []
     fmt = C.NumberFormat(args.lang) if args.lang and C.has_numbers_rules(args.lang) else None
     analyse = fmt.analyse if fmt else None
@@ -72,6 +80,9 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     for digits_path in sorted(glob.glob(os.path.join(args.dataset_dir, "full", "*_digits.jsonl"))):
         name = os.path.basename(digits_path)[:-len("_digits.jsonl")]
+        weights = kv_render.weights_for(f"{os.path.basename(os.path.normpath(args.dataset_dir))}/{name}")
+        if args.language_tags is not None:
+            weights["language_tags"] = args.language_tags
         words = {}
         words_path = digits_path[:-len("_digits.jsonl")] + "_words.jsonl"
         if os.path.exists(words_path):
@@ -86,20 +97,21 @@ def main():
             # dev / test: every line once, all the values by default (the case of the source when it
             # has no other: quality of the transcription), and once in a combination drawn from its
             # pool (respect of the constraints); no empty line
-            render_file(args, out_dir, name, sources, words, 0.0, hesitations, analyse,
+            render_file(args, out_dir, name, sources, words, 0.0, hesitations, analyse, weights,
                         lambda rng, d, formats: [{**c, "numbers": formats[0]}
-                                                 for c in [kv_render.default_combination(d["custom"])] if c])
-            render_file(args, out_dir, f"{name}_mixed", sources, words, 0.0, hesitations, analyse,
-                        lambda rng, d, formats: kv_render.draw(rng, d["custom"], d["conversations"][-1]["value"],
+                                                 for c in [kv_render.default_combination(
+                                                     with_duration(d), d["conversations"][-1]["value"])] if c])
+            render_file(args, out_dir, f"{name}_mixed", sources, words, 0.0, hesitations, analyse, weights,
+                        lambda rng, d, formats: kv_render.draw(rng, with_duration(d), d["conversations"][-1]["value"],
                                                                1, formats, weights))
             continue
         empty_fraction = 1.0 if "_nonspeech" in name or "_silence" in name else args.empty_fraction
 
         def train_draw(rng, d, formats):
-            n = kv_render.n_combinations(d["custom"], formats)
-            return kv_render.draw(rng, d["custom"], d["conversations"][-1]["value"],
+            n = kv_render.n_combinations(with_duration(d), formats, d["conversations"][-1]["value"])
+            return kv_render.draw(rng, with_duration(d), d["conversations"][-1]["value"],
                                   [k for start, k in args.copies if n >= start][-1], formats, weights)
-        render_file(args, out_dir, name, sources, words, empty_fraction, hesitations, analyse, train_draw)
+        render_file(args, out_dir, name, sources, words, empty_fraction, hesitations, analyse, weights, train_draw)
 
 
 def line_key(d):
@@ -108,7 +120,7 @@ def line_key(d):
     return d["id"], json.dumps(audio, sort_keys=True)
 
 
-def render_file(args, out_dir, name, sources, words, empty_fraction, hesitations, analyse, draw):
+def render_file(args, out_dir, name, sources, words, empty_fraction, hesitations, analyse, weights, draw):
     """rendered/<name>.jsonl: the combinations draw(rng, line, formats) gives each line."""
     path = os.path.join(out_dir, f"{name}.jsonl")
     if os.path.exists(path) and not args.overwrite:
@@ -127,11 +139,15 @@ def render_file(args, out_dir, name, sources, words, empty_fraction, hesitations
                 fmt_name = combo["numbers"]
                 rec = d if fmt_name == first_fmt else words[k]
                 text = rec["conversations"][-1]["value"]
-                out_text = kv_render.render(text, rec["custom"], combo)
+                custom = with_duration(rec)
+                if "source" not in combo:
+                    combo = {**combo, "source": kv_render.draw_source(rng, custom, weights)}
+                out_text = kv_render.render(text, custom, combo)
                 if out_text == "" and rng.random() >= empty_fraction:
                     stats["empty dropped"] += 1
                     continue
-                bad = kv_render.check(out_text, combo, fmt_name, hesitations, analyse)
+                bad = kv_render.check(out_text, combo, fmt_name, hesitations, analyse,
+                                      diarization=bool(custom.get("diarization")))
                 if bad:
                     for b in bad:
                         stats[f"check {b}"] += 1
@@ -140,7 +156,7 @@ def render_file(args, out_dir, name, sources, words, empty_fraction, hesitations
                     continue
                 out = json.loads(json.dumps(rec))
                 audio = [t for t in out["conversations"] if t.get("type") == "audio"]
-                out["conversations"] = [{"from": "User", "value": kv_render.prompt(rng, combo, fmt_name, rec["custom"]),
+                out["conversations"] = [{"from": "User", "value": kv_render.prompt(rng, combo, fmt_name, custom, out_text),
                                          "type": "text"}] + audio + \
                     [{"from": "Assistant", "value": out_text, "type": "text"}]
                 out["custom"] = {**rec["custom"], "combo": combo}
@@ -153,9 +169,9 @@ def render_file(args, out_dir, name, sources, words, empty_fraction, hesitations
     for b, combo, src, out_text in examples:
         print(f"  CHECK {b} {combo}\n    full: {src!r}\n    out:  {out_text!r}")
     axes = Counter()
-    for (e, h, case, tags, f, diar), n in combos.items():
-        if diar:
-            axes[f"diarization={diar}"] += n
+    for (e, h, case, tags, f, layout, source), n in combos.items():
+        axes[f"layout={layout}"] += n
+        axes[f"source={source}"] += n
         axes[f"events={e}"] += n
         axes[f"hesitations={h}"] += n
         axes[f"case={case}"] += n

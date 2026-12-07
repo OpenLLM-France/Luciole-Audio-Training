@@ -6,7 +6,7 @@ transcript. A clause or sentence matches as a case-insensitive substring of the 
 instruction (so it is found inside a longer sentence). An instruction asks for lowercase when a
 lowercase form matches and no cased one does; an instruction with none of them (another prompt
 source) is taken as cased. A key-value prompt (kv.json) asks for lowercase
-when it has a `Lowercase: yes` line.
+when it has a `Lowercase: yes` line, a transcribe prompt (transcribe_prompt.json) when it has <lowercase>.
 """
 import glob
 import json
@@ -16,6 +16,7 @@ from functools import lru_cache
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kv_prompts  # noqa: E402
+import transcribe_prompt  # noqa: E402
 from compose_asr_prompts import FORMS  # noqa: E402
 
 COMPOSITIONAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "compositional")
@@ -49,6 +50,9 @@ LOWER_PHRASES, CASED_PHRASES = _load_forms()
 @lru_cache(maxsize=200_000)
 def asks_lowercase(instruction: str) -> bool:
     """True when the instruction (without the hotword list) asks for a lowercase transcript."""
+    if transcribe_prompt.is_prompt(instruction):
+        parsed = transcribe_prompt.parse(instruction)
+        return parsed is not None and parsed[0]["lowercase"]
     if kv_prompts.is_kv(instruction):
         kv = kv_prompts.parse(instruction)
         return kv is not None and kv[1].get("Lowercase") == "yes"

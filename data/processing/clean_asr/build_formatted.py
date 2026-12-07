@@ -32,7 +32,8 @@ read speech: the output is the base text, never computed; false: no output keeps
 case (cased_punct, lower_punct, lower_nopunct: from the base text, as ChoosePrompt decides it),
 numbers (none, digits, words: the source format), converted, unavailable (the outputs that dropped
 the line, "" for base, "e", "h", "eh"), empty (the outputs whose text is empty, kept here: the
-renderer keeps a fraction of them).
+renderer keeps a fraction of them), nonspeech_spans (a mixed nonspeech line: custom.nonspeech.spans of
+build_nonspeech.py, the regions of its clip, None when unknown).
 
 The _max30 inputs (the same speech cut under 30 s) and the _silence ones (in _nonspeech) are skipped (--skip).
 
@@ -267,6 +268,9 @@ def build_file(path, outdir, chains, markers, cfg_line, lang, name, numbers, lim
                 custom = {"dataset_name": name, "language": lang, **({"target": target} if target else {}),
                           **has, "case": case_of(base),
                           "numbers": "none" if src_numbers == "none" else src_numbers}
+                ns = (rec.get("custom") or {}).get("nonspeech")
+                if ns:          # a mixed nonspeech line: its regions (None: unknown, no timestamps)
+                    custom["nonspeech_spans"] = ns.get("spans")
                 written = False
                 unavailable = [UNAVAILABLE_KEY[v] for v, t in texts.items() if t is None]
                 if unavailable:

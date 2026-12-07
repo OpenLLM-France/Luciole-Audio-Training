@@ -21,16 +21,14 @@ How an example is drawn (plan):
   - --after-multi stop (default): the plan stops when the multilingual speakers are used up (keeps the
     same-speaker switch share); continue: it goes on with no same-speaker switch (--max-examples).
 
-How the audio is made (apply): each clip is cut to its speech found by Silero VAD (MARGIN_START /
-MARGIN_END kept): the leading / trailing silence goes, and so do the clicks of the recorder when
-the contributor starts / stops it (an energy threshold would keep them: short but loud). It is
-scaled to TARGET_RMS_DB (speech frames, peak capped to -1 dBFS) and gets 20 ms fades; the clips are
-separated by 0.15-0.8 s pauses of very low noise. --background of the examples (default 50 %) then
-get one noise clip under the whole audio, pauses included (it ties the clips together, whose own
-background noise differs), at --min-snr to --max-snr dB (5-50, as build_nonspeech.py) under the
-speech: the noise pools and clip draw of data/processing/clean_asr/build_nonspeech.py (Clotho
-without voices + distant_noises, checked with Silero VAD). The text does not change (no [noise]:
-a background under the speech, as the base files of clean_asr).
+How the audio is made (apply): audio_concat.py, the common code of the glued audios: each clip is
+cut to its speech found by Silero VAD (the clicks of the recorder when the contributor starts / stops
+it go too) and set to one level, with fades; a clip with no audible speech fails its example; the
+clips are separated by 0.15-0.8 s pauses of very low noise. --background of the examples (default
+50 %) then get one noise clip under the whole audio, pauses included (it ties the clips together,
+whose own background noise differs), at --min-snr to --max-snr dB (5-50, as build_nonspeech.py)
+under the speech. The text does not change (no [noise]: a background under the speech, as the base
+files of clean_asr).
 
 Text: the clean transcripts joined by a space. Prompt: an ASR prompt of
 data/contexts/compose_asr_prompts.py for one of the languages of the example, with no constraint
@@ -82,7 +80,6 @@ from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "data" / "contexts"))
@@ -90,6 +87,8 @@ sys.path.insert(0, str(REPO_ROOT / "data" / "processing" / "clean_asr"))
 from compose_asr_prompts import DEFAULT_DIR, PromptComposer  # noqa: E402
 from compose_ast_prompts import AstPromptComposer  # noqa: E402
 from rules import rules as language_rules  # noqa: E402
+
+import audio_concat as AC  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
@@ -108,13 +107,7 @@ AST_MENTION = {"target": 0.8, "implicit": 0.2}    # never the source: the audio 
 LANGUAGE_MENTION = {"none": 0.8, "source": 0.2}   # never explicit: the audio has several languages
 LANGUAGE_TAGS = 0.5          # share of the examples with the language tags (prompt + text)
 NO_LANGUAGE_TAGS = 0.2       # share of the other examples whose prompt asks for no tags (10 % of all)
-SR = 16000
-VAD_THRESHOLD = 0.5
-MARGIN_START, MARGIN_END, FRAME = 0.05, 0.1, 0.02   # kept before / after the speech found by the VAD
-TARGET_RMS_DB, PEAK_DB, NOISE_DB = -22.0, -1.0, -70.0
-PAUSE = (0.15, 0.8)
-BACKGROUND_VAD_THRESHOLD = 0.3     # a noise clip with speech in it is not used (build_nonspeech.py default)
-FADE = 0.02
+SR = AC.SR
 
 
 def data_folder():
@@ -519,121 +512,23 @@ def weighted_choice(rng, weights):
 
 # ----------------------------------------------------------------------------- apply
 
-def db(x):
-    return 10 ** (x / 20)
-
-
-_vad = {}
-
-
-def init_worker(noise_pools=None):
-    """The VAD, and the background noise pools of build_nonspeech.py (its worker state)."""
-    if noise_pools:
-        import build_nonspeech
-        build_nonspeech._init(noise_pools, BACKGROUND_VAD_THRESHOLD)
-        _vad["model"] = build_nonspeech._w["vad"]
-        return
-    import torch
-    from silero_vad import load_silero_vad
-    torch.set_num_threads(1)
-    _vad["model"] = load_silero_vad()
-
-
-def noise_pools():
-    """The noise backgrounds of build_nonspeech.py: Clotho (captions without voices) and the
-    distant_noises files of -50 dBFS and over, uniformly over the files."""
-    import build_nonspeech as bn
-    clotho, distant = bn.pool_clotho(), bn.distant_noises(-50, 1)
-    n = len(clotho) + len(distant)
-    return {"noise": [("clotho", clotho, len(clotho) / n), ("distant_noises", distant, len(distant) / n)]}
-
-
-def add_background(out, speech_rms, snr, seed):
-    """`out` with one noise clip under all of it (pauses too) at `snr` dB under the speech RMS."""
-    import build_nonspeech as bn
-    clip, info, _ = bn.draw_clip("noise", len(out) / SR, random.Random(seed))
-    clip = bn.tile(clip, len(out))
-    clip = clip * (speech_rms / (np.sqrt(np.mean(clip ** 2)) + 1e-9) / db(snr))
-    fade = min(int(FADE * SR), len(clip) // 2)
-    ramp = np.linspace(0, 1, fade, dtype=np.float32)
-    clip[:fade] *= ramp
-    clip[-fade:] *= ramp[::-1]
-    out = out + clip.astype(np.float32)
-    peak = np.abs(out).max()
-    if peak > db(PEAK_DB):
-        out = out * (db(PEAK_DB) / peak)
-    return out, {**info, "snr_db": round(snr, 1)}
-
-
-def speech_bounds(audio):
-    """(start, end) samples of the speech (Silero VAD), None when it finds none. A click of the
-    recorder at the start / end of a CommonVoice clip is no speech: it is left out."""
-    import torch
-    from silero_vad import get_speech_timestamps
-    if "model" not in _vad:
-        init_worker()
-    speech = get_speech_timestamps(torch.from_numpy(audio), _vad["model"], threshold=VAD_THRESHOLD,
-                                   sampling_rate=SR, min_speech_duration_ms=100, speech_pad_ms=0)
-    if not speech:
-        return None
-    return speech[0]["start"], speech[-1]["end"]
-
-
-def trim_and_level(audio):
-    """The speech of the clip (VAD, MARGIN_START / MARGIN_END kept), at TARGET_RMS_DB, with fades."""
-    bounds = speech_bounds(audio)
-    if bounds is None:
-        raise ValueError("no speech found")
-    start = max(0, bounds[0] - int(MARGIN_START * SR))
-    end = min(len(audio), bounds[1] + int(MARGIN_END * SR))
-    audio = audio[start:end].astype(np.float32)
-    frame = int(FRAME * SR)
-    n = len(audio) // frame
-    energy = np.sqrt(np.mean(audio[: n * frame].reshape(n, frame) ** 2, axis=1) + 1e-12) if n else np.array([1e-6])
-    level = 20 * np.log10(energy)
-    speech = energy[level > level.max() - 30]          # the RMS of the speech frames, not of the pauses
-    audio = audio * (db(TARGET_RMS_DB) / max(np.sqrt(np.mean(speech ** 2)), 1e-6))
-    peak = np.abs(audio).max()
-    if peak > db(PEAK_DB):
-        audio = audio * (db(PEAK_DB) / peak)
-    fade = min(int(FADE * SR), len(audio) // 2)
-    if fade:
-        ramp = np.linspace(0, 1, fade, dtype=np.float32)
-        audio[:fade] *= ramp
-        audio[-fade:] *= ramp[::-1]
-    return audio
-
-
 def build(task):
     """(manifest line, None) or (None, error) for one plan line."""
     line, out_path, fmt, seed, snr = task
     rng = np.random.default_rng(seed)
     try:
-        parts, segments, t = [], [], 0.0
-        for k, seg in enumerate(line["segments"]):
-            audio, sr = sf.read(seg["audio"], dtype="float32", always_2d=False)
-            if audio.ndim > 1:
-                audio = audio.mean(axis=1)
-            if sr != SR:
-                raise ValueError(f"{seg['audio']}: {sr} Hz")
-            if k:
-                pause = rng.normal(0, db(NOISE_DB), int(rng.uniform(*PAUSE) * SR)).astype(np.float32)
-                parts.append(pause)
-                t += len(pause) / SR
-            audio = trim_and_level(audio)
+        parts = []
+        for seg in line["segments"]:
+            audio = AC.prepare(AC.read(seg["audio"]))
+            if audio is None:
+                raise ValueError(f"{seg['audio']}: no audible speech")
             parts.append(audio)
-            segments.append({"lang": seg["lang"], "speaker": seg["speaker"][:16], "source_id": seg["source_id"],
-                             "source_audio": seg["audio"], "start": round(t, 3), "end": round(t + len(audio) / SR, 3),
-                             "text": seg["text"],
-                             **{k: seg[k] for k in ("target_text", "translated") if k in seg}})
-            t += len(audio) / SR
-        out = np.concatenate(parts)
-        background = None
-        if snr is not None:
-            speech = np.concatenate(parts[::2])
-            out, background = add_background(out, np.sqrt(np.mean(speech ** 2)), snr, seed)
-        os.makedirs(os.path.dirname(out_path), exist_ok=True)
-        sf.write(out_path, out, SR, format=fmt.upper(), subtype="PCM_16")
+        out, bounds, background = AC.join(parts, rng, snr, seed)
+        segments = [{"lang": seg["lang"], "speaker": seg["speaker"][:16], "source_id": seg["source_id"],
+                     "source_audio": seg["audio"], "start": start, "end": end, "text": seg["text"],
+                     **{k: seg[k] for k in ("target_text", "translated") if k in seg}}
+                    for seg, (start, end) in zip(line["segments"], bounds)]
+        AC.write(str(out_path), out, fmt)
         key = "target_text" if "target" in line else "text"
         return {"id": line["id"], "audio": str(out_path), "duration": round(len(out) / SR, 3), "target": line.get("target"),
                 "text": " ".join(s[key] for s in segments), "segments": segments, "background": background}, None
@@ -846,12 +741,12 @@ def apply(args):
     tasks = [(line, audio_dir / line["id"][-7:-4] / f"{line['id']}.{args.format}", args.format, args.seed + i,
               rng.uniform(args.min_snr, args.max_snr) if rng.random() < args.background else None)
              for i, line in enumerate(lines)]
-    pools = noise_pools() if args.background > 0 else None
+    pools = AC.noise_pools() if args.background > 0 else None
     ast = args.task == "ast"
     prompts = AstPrompts() if ast else Prompts()
     os.makedirs(os.path.dirname(os.path.abspath(args.manifest)), exist_ok=True)
     errors, done, hours = 0, 0, 0.0
-    with Pool(args.jobs, initializer=init_worker, initargs=(pools,)) as pool, open(args.manifest, "w", encoding="utf-8") as f:
+    with Pool(args.jobs, initializer=AC.init_worker, initargs=(pools,)) as pool, open(args.manifest, "w", encoding="utf-8") as f:
         for result, error in pool.imap(build, tasks, chunksize=64):
             if error:
                 errors += 1

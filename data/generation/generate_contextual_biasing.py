@@ -144,7 +144,8 @@ from pathlib import Path
 from respell import RespellEngine, match_leading_case
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "contexts"))
-from kv_prompts import KEYWORDS as KV_KEYWORDS, KV, is_kv  # noqa: E402
+from kv_prompts import KV, is_kv as is_kv_legacy  # noqa: E402
+from transcribe_prompt import KEYWORDS as KV_KEYWORDS, is_prompt, keywords_line  # noqa: E402
 from prompt_casing import asks_lowercase  # noqa: E402
 
 # A "word" is a run of unicode letters, keeping internal hyphens so hyphenated compounds
@@ -336,6 +337,7 @@ class _Stats:
     n_augmented: int = 0
     n_skipped: int = 0
     n_anonymized: int = 0
+    n_short: int = 0  # segments under --min-duration, not written out
     n_hard_negative: int = 0
     n_twins: int = 0
     n_dropped_noncandidate: int = 0  # pure-negative utterances dropped for positive/negative balance
@@ -368,6 +370,7 @@ class _Stats:
         self.n_augmented += other.n_augmented
         self.n_skipped += other.n_skipped
         self.n_anonymized += other.n_anonymized
+        self.n_short += other.n_short
         self.n_hard_negative += other.n_hard_negative
         self.n_twins += other.n_twins
         self.n_dropped_noncandidate += other.n_dropped_noncandidate
@@ -1815,12 +1818,15 @@ def _run_segment(
             if is_anonymized(text, args.anon_patterns):
                 stats.n_anonymized += 1  # drop anonymised examples entirely (not written out)
                 continue
+            duration = sum(t.get("duration") or 0.0 for t in record["conversations"] if t.get("type") == "audio")
+            if duration < args.min_duration:
+                stats.n_short += 1  # a list for a word or two: not written out
+                continue
 
             present_keys = present_pool_keys(text, pool_by_key, phrase_by_len)
             confusables = confusable_index.find(text, present_keys) if confusable_index is not None else {}
-            duration = sum(t.get("duration") or 0.0 for t in record["conversations"] if t.get("type") == "audio")
             instruction = record["conversations"][instr_idx]["value"]
-            kv = is_kv(instruction)
+            kv = is_prompt(instruction) or is_kv_legacy(instruction)
             lang = KV if kv else prompt_lang.detect(instruction) if prompt_lang is not None else args.lang
             if len(stats.lang_prompts[lang]) < 2000:
                 stats.lang_prompts[lang].add(" ".join(instruction.split()))
@@ -1864,8 +1870,11 @@ def _run_segment(
                 # no hotword was respelled (otherwise the cleaned text would be computed and dropped).
                 if new_text != original_text:
                     set_transcription(rec, new_text)
-                template = KV_KEYWORDS if kv else pick_template(lang, templates, rng, args.english_keyword_prob)
-                prompt = format_hotword_prompt(surfaces, template, args.hotword_separator)
+                if is_prompt(instruction):         # transcribe_prompt.py: " <keywords> a, b"
+                    prompt = keywords_line(args.hotword_separator.join(surfaces))
+                else:
+                    template = KV_KEYWORDS if kv else pick_template(lang, templates, rng, args.english_keyword_prob)
+                    prompt = format_hotword_prompt(surfaces, template, args.hotword_separator)
                 separator = "\n" if kv else args.instruction_separator
                 rec["conversations"][instr_idx]["value"] = f"{instruction.rstrip()}{separator}{prompt}"
 
@@ -2063,7 +2072,8 @@ def write_readme(
     lines.append("This file:")
     lines.append(
         f"  output_lines = {stats.n_augmented} (incl. {stats.n_twins} no-hotword twins), "
-        f"unchanged_lines = {stats.n_skipped}, anonymized_dropped = {stats.n_anonymized}"
+        f"unchanged_lines = {stats.n_skipped}, anonymized_dropped = {stats.n_anonymized}, "
+        f"short_dropped = {stats.n_short} (< {args.min_duration} s)"
     )
     lines.append(
         f"  positive_ratio = {stats.positive_ratio:.4f} (target {args.target_positive_ratio}), "
@@ -2252,6 +2262,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--pair-suffix", default="-nobias", help="Suffix appended to the id of the no-hotword twin in paired mode."
+    )
+    parser.add_argument(
+        "--min-duration",
+        type=float,
+        default=2.0,
+        help="Audio segments shorter than this (seconds) are not written out: a list for a word or two.",
     )
     parser.add_argument(
         "--sec-per-positive",
@@ -2755,6 +2771,7 @@ def main() -> None:
         total_augmented += stats.n_augmented
         total_hard_negative += stats.n_hard_negative
         anon = f", {stats.n_anonymized} anonymized dropped" if stats.n_anonymized else ""
+        anon += f", {stats.n_short} under {args.min_duration} s dropped" if stats.n_short else ""
         print(
             f"{path.name} -> {out_path.name} (+ {readme_path.name}): "
             f"{stats.n_augmented} output lines ({stats.n_twins} twins), {stats.n_skipped} unchanged{anon} | "

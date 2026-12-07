@@ -1,15 +1,14 @@
-"""formatted/<Dataset>/full/ of the diarization data, for data/contexts/kv_render.py (Task: diarize),
+"""formatted/<Dataset>/full/ of the diarization data, for data/contexts/kv_render.py ,
 as build_formatted.py does for ASR.
 
     nemo/diarization/<lang>/<ds>/clean/timestamps_asr/<split>.jsonl -> nemo/diarization/<lang>/formatted/<ds>/
-    nemo/misc/codeswitching/CVCodeSwitching{,AST}/train.jsonl       -> nemo/misc/codeswitching/formatted/<Dataset>_diarization/
       source/  the inputs, copied
       full/    <split>_digits.jsonl (a conversation per line), <split>_rejected.jsonl, <split>_stats.json
 
 The Assistant text of a full line has a turn per line with all it can say, "<S1> [0.00] <fr> text [1.20]"
-(times in s from the start of the audio turn); the renderer writes it with or without the timestamps,
-the words, the language tags, the case or the punctuation. A language tag starts the first turn and
-each language change (mid-turn too).
+(times in s from the start of the audio turn), every turn with its language tag; the renderer
+(kv_render.py) writes it with or without the speakers, timestamps, words, language tags, case or
+punctuation.
 
 AMI, ICSI: cased and punctuated (custom.case cased_punct). CFPP2000, ESLO, TCOF are transcribed
 without sentence case nor punctuation: their turns take the case and punctuation of the recased ASR
@@ -19,14 +18,13 @@ clean_asr.py `recased` and `finish` filters of conf/fr.yaml. A conversation with
 align, or that a filter drops, keeps its transcription and is rendered in lowercase without punctuation
 only (custom.case lower_nopunct).
 
-CVCodeSwitching*: the clips of the train manifest (custom_metadata.segments), consecutive clips of one
-speaker in one turn, speakers numbered in order of appearance; the translation of each clip
-(target_text, custom.target) for CVCodeSwitchingAST, its tag the language of its audio.
+CVCodeSwitching*_diarization: built by build_formatted_codeswitching.py (the same full/ text as the
+ASR version, numbers converted clip by clip).
 
-No numbers rule (Task: diarize has no Digits key), no events (none in these sources); the
-hesitations are kept (the transcription's).
+No numbers rule (the renderer states <digits> when the output has some, else <no_digits>), no events
+(none in these sources); the hesitations are kept (the transcription's: custom.verbatim, <disfluencies>).
 
-    python data/processing/clean_asr/build_formatted_diarization.py [--datasets fr/cfpp2000 ... CVCodeSwitching]
+    python data/processing/clean_asr/build_formatted_diarization.py [--datasets fr/cfpp2000 ...]
 """
 import argparse
 import collections
@@ -47,7 +45,6 @@ from trs_asr import TAG_RE as TRS_TAG_RE, _words, norm_word, transfer_format  # 
 
 ROOT = os.path.join(os.environ["DATA_FOLDER"], "nemo")
 DIAR = ["en/ami", "en/icsi", "fr/cfpp2000", "fr/eslo", "fr/tcof"]
-CS = ["CVCodeSwitching", "CVCodeSwitchingAST"]
 RECASED = {"cfpp2000": ["CFPP2000"], "eslo": ["ESLO"], "tcof": ["TCOF_Adultes", "TCOF_Enfants"]}
 TURN_RE = re.compile(r"^(<S\d+>) \[(\d+\.\d+)\] (?:<([a-z]{2,3})> )?(.*?) ?\[(\d+\.\d+)\]$")
 
@@ -56,21 +53,15 @@ def audio_turn(rec):
     return next(t for t in rec["conversations"] if t.get("type") == "audio")
 
 
+def tagged(lang, text):
+    """'<fr> a b' (nothing for a turn with no words: its times only)."""
+    text = " ".join(text.split())
+    return f"<{lang}> {text}" if text else ""
+
+
 def turn_line(speaker, start, end, pieces):
-    """'<S1> [0.00] <fr> a b <en> c [1.20]' of the tagged words of a turn."""
-    return f"{speaker} [{start:.2f}] {pieces} [{end:.2f}]"
-
-
-def tagged(pieces, last):
-    """The [(lang, text)] pieces of a turn with a tag at each language change (`last`: the language
-    of the turn before), and the last language."""
-    out = []
-    for lang, text in pieces:
-        if not text.strip():
-            continue
-        out.append((f"<{lang}> " if lang != last else "") + " ".join(text.split()))
-        last = lang
-    return " ".join(out), last
+    """'<S1> [0.00] <fr> a b [1.20]' of the tagged words of a turn."""
+    return f"{speaker} [{start:.2f}] " + (f"{pieces} " if pieces else "") + f"[{end:.2f}]"
 
 
 class Recased:
@@ -154,34 +145,8 @@ def diar_lines(path, lang, recased, stats):
             case = "cased_punct" if new is not None else "lower_nopunct"
             stats[f"case {case}"] += 1
             texts = new or texts
-        last, out = None, []
-        for m, text in zip(turns, texts):
-            words, last = tagged([(lang, text)], last)
-            out.append(turn_line(m[1], float(m[2]), float(m[5]), words))
+        out = [turn_line(m[1], float(m[2]), float(m[5]), tagged(lang, text)) for m, text in zip(turns, texts)]
         yield rec, "\n".join(out), case
-
-
-def cs_lines(path, stats):
-    """(record, full text, case) of each line of a CVCodeSwitching* train manifest."""
-    for line in open(path, encoding="utf-8"):
-        rec = json.loads(line)
-        stats["lines"] += 1
-        meta = rec["custom_metadata"]
-        target = meta.get("target")
-        speakers, turns = {}, []
-        for seg in meta["segments"]:
-            label = speakers.setdefault(seg["speaker"], f"<S{len(speakers) + 1}>")
-            text = seg["target_text"] if target else seg["text"]
-            if turns and turns[-1][0] == label:
-                turns[-1][2] = seg["end"]
-                turns[-1][3].append((seg["lang"], text))
-            else:
-                turns.append([label, seg["start"], seg["end"], [(seg["lang"], text)]])
-        last, out = None, []
-        for label, start, end, pieces in turns:
-            words, last = tagged(pieces, last)
-            out.append(turn_line(label, start, end, words))
-        yield rec, "\n".join(out), "cased_punct"
 
 
 def write(name, base, items, out_dir, custom_of, stats):
@@ -205,17 +170,13 @@ def write(name, base, items, out_dir, custom_of, stats):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--datasets", nargs="+", default=DIAR + CS)
+    p.add_argument("--datasets", nargs="+", default=DIAR)
     p.add_argument("--overwrite", action="store_true")
     args = p.parse_args()
     for name in args.datasets:
-        if name in CS:
-            out_dir = f"{ROOT}/misc/codeswitching/formatted/{name}_diarization"
-            inputs = [f"{ROOT}/misc/codeswitching/{name}/train.jsonl"]
-        else:
-            lang, ds = name.split("/")
-            out_dir = f"{ROOT}/diarization/{lang}/formatted/{ds}"
-            inputs = sorted(glob.glob(f"{ROOT}/diarization/{lang}/{ds}/clean/timestamps_asr/*.jsonl"))
+        lang, ds = name.split("/")
+        out_dir = f"{ROOT}/diarization/{lang}/formatted/{ds}"
+        inputs = sorted(glob.glob(f"{ROOT}/diarization/{lang}/{ds}/clean/timestamps_asr/*.jsonl"))
         os.makedirs(os.path.join(out_dir, "source"), exist_ok=True)
         os.makedirs(os.path.join(out_dir, "full"), exist_ok=True)
         recased = None
@@ -227,21 +188,14 @@ def main():
             src = os.path.join(out_dir, "source", os.path.basename(path))
             shutil.copyfile(path, src)
             stats = Counter()
-            if name in CS:
-                def custom_of(rec, name=name):
-                    meta = rec["custom_metadata"]
-                    return {"dataset_name": f"{name}_diarization", "language": "mul", "languages": sorted(set(meta["languages"])),
-                            **({"target": meta["target"]} if meta.get("target") else {}), "diarization": True,
-                            "inline_tags": True, "events": False, "hesitations": False, "numbers": "none"}
-                items = cs_lines(src, stats)
-            else:
-                if lang == "fr" and recased is None:
-                    recased = Recased(ds)
+            if lang == "fr" and recased is None:
+                recased = Recased(ds)
 
-                def custom_of(rec, lang=lang, ds=ds):
-                    return {"dataset_name": f"{ds}_diarization", "language": lang, "diarization": True,
-                            "inline_tags": True, "events": False, "hesitations": False, "numbers": "none"}
-                items = diar_lines(src, lang, recased, stats)
+            def custom_of(rec, lang=lang, ds=ds):
+                return {"dataset_name": f"{ds}_diarization", "language": lang, "diarization": True,
+                        "inline_tags": True, "events": False, "hesitations": False, "verbatim": True,
+                        "numbers": "none"}
+            items = diar_lines(src, lang, recased, stats)
             write(name, base, items, out_dir, custom_of, stats)
 
 

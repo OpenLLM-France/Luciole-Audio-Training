@@ -29,7 +29,9 @@ is uniform): short clips are the most frequent and the long ones stay a tail.
 lines and as many music lines as there are silence lines in all (real + new): the three backgrounds
 in equal numbers, each at most --max-passes times the number of files of its pool (noise: ~23k
 files, so ~46k lines), the five kinds other than sparse and chain sharing that count, sparse and chain one
-share more each. --max-silence caps the silence total (real lines drawn at random; English
+share more each. --min-lines (2500) raises the new silence lines so that a file gets at least that
+many lines and --min-fraction (0.05) of its speech lines, at most as many as its speech lines and --min-cap (100000) (corpora
+with few silences), within --max-silence. --max-silence caps the silence total (real lines drawn at random; English
 default 100000: Yodas2 en has 218k real ones -> 100k silence, 46k noise, 100k music).
 --every-line (read speech with no _silence file, FLEURS): every line of context/<Dataset>/train.jsonl
 gives one noise line and one music line, each before / after / around at random (no alone, no
@@ -66,7 +68,8 @@ regions or more, each region draws its type (silence / noise / music, the line's
 and its own clip: "[music] Oui. [noise]". Under a speech segment between two different backgrounds,
 the bed goes from the one before to the one after (0.3-1 s crossfade at a random point).
 `custom.nonspeech` then lists the regions (`regions`: type, level, clip); `type` / `background`
-stay the line's type and its clip.
+stay the line's type and its clip. `spans`: every region of the clip in order, [region, start, end]
+(s; region: speech or its background type), for timestamps that follow the real speech.
 
 Backgrounds (raw/): noise = sounds/Clotho (development + validation, captions with voices dropped)
 and the noise/distant_noises files of -50 dBFS and over, uniformly over the files; silence = the
@@ -256,6 +259,16 @@ def bed_under_speech(x, clip_file, start_sample, snr=None, rms=None):
                         noise_end_index=start_sample + len(x))
     t.freeze_parameters()
     return t(samples=x, sample_rate=SR) - x
+
+
+def spans_of(layout, bgs):
+    """[[region, start, end], ...] of a line, s: region "speech" or the type of its background."""
+    out, pos = [], 0
+    for r in layout:
+        n = len(r[1]) if r[0] == "speech" else r[1]
+        out.append(["speech" if r[0] == "speech" else bgs[r[2]]["type"], round(pos / SR, 3), round((pos + n) / SR, 3)])
+        pos += n
+    return out
 
 
 def mix(layout, bgs, rng, snr):
@@ -550,7 +563,7 @@ def make_line(job):
         "speech_seconds": round(sum(len(r[1]) for r in layout if r[0] == "speech") / SR, 3),
         "fg_db": fg_dbs[main], "speech_db": speech_db, "rel_db": None if kind == "alone" else round(bgs[main]["rel"], 1),
         "bed_snr": None if kind == "alone" or bg_type == "silence" else round(snr, 1), "background": bgs[main]["info"],
-        "rejected_clips": dict(rejected)}
+        "rejected_clips": dict(rejected), "spans": spans_of(layout, bgs)}
     if mixed:
         out["custom"]["nonspeech"]["regions"] = [
             {"type": bg["type"], "fg_db": db, "rel_db": None if bg["natural"] else round(bg["rel"], 1), "background": bg["info"]}
@@ -670,6 +683,11 @@ def main():
                         "(English: 100000); noise and music follow the silence total, within their caps")
     p.add_argument("--every-line", action="store_true",
                    help="one noise + one music line per line of context/<Dataset>/train.jsonl (FLEURS), needs --datasets")
+    p.add_argument("--min-lines", type=int, default=2500,
+                   help="at least that many lines per file and --min-fraction of its speech lines, at most its speech lines: new silence "
+                        "lines added until silence, noise and music (each the silence total) reach it")
+    p.add_argument("--min-fraction", type=float, default=0.05, help="see --min-lines")
+    p.add_argument("--min-cap", type=int, default=100000, help="--min-lines / --min-fraction ask at most that many lines")
     p.add_argument("--max-passes", type=float, default=2.0, help="at most that many lines per file of the pool, per file")
     p.add_argument("--limit", type=int, default=0, help="at most N new lines per file (a test)")
     p.add_argument("--output-root", help="write under this directory instead of $DATA_FOLDER (a test)")
@@ -775,6 +793,9 @@ def main():
             n_silence = min(round(per_silence * len(silence)), caps["silence"])
             if args.limit:
                 n_silence = min(n_silence, args.limit)
+            if not args.every_line:
+                floor = min(len(recs), max(args.min_lines, int(args.min_fraction * len(recs))), args.min_cap)
+                n_silence = max(n_silence, min(-(-floor // 3) - len(silence), caps["silence"]))
             if args.max_silence and len(silence) + n_silence > args.max_silence:
                 # real silence lines drawn at random so that real + new = max_silence (new ones kept: varied room noise)
                 n_silence = min(n_silence, args.max_silence)
