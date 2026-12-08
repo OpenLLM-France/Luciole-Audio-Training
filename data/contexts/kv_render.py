@@ -29,7 +29,10 @@ what the output breaks of it.
 """
 import fnmatch
 import itertools
+import os
 import re
+
+import yaml
 
 import transcribe_prompt as TP
 
@@ -50,7 +53,7 @@ LANGUAGES = ("fr", "en", "es", "it", "nl", "de", "pt", "ar")
 # default is asked for (Events / Disfluencies: on, Digits: off), by what the line has (status()):
 # present, absent_line (the dataset annotates it, not in this line: asking for it teaches the model
 # not to make it up), absent_dataset (never annotated, read speech).
-WEIGHTS = {"case": {"cased_punct": 0.8, "lower_punct": 0.05, "lower_nopunct": 0.05, "cased_nopunct": 0.05},
+WEIGHTS = {"case": {"cased_punct": 0.8, "lower_punct": 0.07, "lower_nopunct": 0.06, "cased_nopunct": 0.02},
            # language tags asked for, by the languages of the full text: several, or one
            "language_tags": {"switch": 0.5, "same": 0.1},
            "events": {"present": 0.7, "absent_line": 0.4, "absent_dataset": 0.01},
@@ -58,12 +61,16 @@ WEIGHTS = {"case": {"cased_punct": 0.8, "lower_punct": 0.05, "lower_nopunct": 0.
            "words": {"present": 0.25, "absent_line": 0.25},
            # what a line writes, "+"-joined (text, speakers, timestamps; no "text": <no_text>).
            # diarization: a diarization line (without its transcript, VoxCeleb: the layouts with no
-           # text, their weights renormalized); asr: a line of ASR_TIMESTAMPS (others: text only), never
-           # <speakers> (how many speak in an ASR clip is not known)
+           # text, their weights renormalized); asr: a line of ASR_TIMESTAMPS; asr_speakers(_timestamps):
+           # a line of ASR_SPEAKERS (one speaker per clip: <S1>), not of / of ASR_TIMESTAMPS; others: text
+           # only (how many speak in an ASR clip is not known)
            "layout": {"diarization": {"text+speakers+timestamps": 0.25, "text+speakers": 0.30,
                                       "text+timestamps": 0.05, "text": 0.05,
                                       "speakers+timestamps": 0.25, "timestamps": 0.10},
                       "asr": {"text": 0.8, "text+timestamps": 0.2},
+                      "asr_speakers": {"text": 0.8, "text+speakers": 0.2},
+                      "asr_speakers_timestamps": {"text": 0.6, "text+speakers": 0.15, "text+timestamps": 0.15,
+                                                  "text+speakers+timestamps": 0.1},
                       # a diarization line rendered as ASR (custom.layout_profile asr: CVCodeSwitching*)
                       "asr_turns": {"text": 0.85, "text+timestamps": 0.15}},
            # the <source> line: auto, the languages of the audio (exact), or them and others
@@ -73,19 +80,35 @@ WEIGHTS = {"case": {"cased_punct": 0.8, "lower_punct": 0.05, "lower_nopunct": 0.
                       "multi": {"auto": 0.4, "exact": 0.4, "superset": 0.2}},
            # how many languages (of LANGUAGES) a superset list adds
            "source_extra": {1: 0.3, 2: 0.3, 3: 0.3, 4: 0.1}}
-# WEIGHTS of some files (render_formatted.py): {fnmatch pattern on "<Dataset>/<file name>": {axis: weights}},
-# each axis given replacing that of WEIGHTS, the patterns applied in order (the last match wins).
-WEIGHT_OVERRIDES = {
-    # case and punctuation restored by a model (recasepunc): mostly asked without punctuation
-    # "*recasepunc*": {"case": {"cased_punct": , "lower_punct": , "lower_nopunct": , "cased_nopunct": }},
-}
+# the per-file WEIGHTS (render_formatted.py --weights): see the file
+WEIGHT_OVERRIDES_PATH = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "processing",
+                                     "clean_asr", "conf", "render_weights.yaml"))
 
 
-def weights_for(name):
-    """WEIGHTS with the WEIGHT_OVERRIDES whose pattern matches name ("<Dataset>/<file name>")."""
+def load_overrides(path=WEIGHT_OVERRIDES_PATH):
+    """[(patterns, {axis: weights})] of a render_weights.yaml, checked against WEIGHTS."""
+    with open(path, encoding="utf-8") as f:
+        entries = (yaml.safe_load(f) or {}).get("overrides") or []
+    out = []
+    for entry in entries:
+        entry = dict(entry)
+        patterns = entry.pop("match")
+        patterns = [patterns] if isinstance(patterns, str) else list(patterns)
+        for axis, w in entry.items():
+            if axis not in WEIGHTS:
+                raise ValueError(f"{path}: unknown axis {axis!r} (WEIGHTS: {sorted(WEIGHTS)})")
+            if isinstance(WEIGHTS[axis], dict) and set(w) - set(WEIGHTS[axis]):
+                raise ValueError(f"{path}: {axis} values {sorted(set(w) - set(WEIGHTS[axis]))} not in WEIGHTS")
+        out.append((patterns, entry))
+    return out
+
+
+def weights_for(name, overrides=()):
+    """WEIGHTS with the overrides (load_overrides) whose patterns match name
+    ("<language>/<Dataset>/<file name>"), in order (the last match wins)."""
     out = dict(WEIGHTS)
-    for pattern, axes in WEIGHT_OVERRIDES.items():
-        if fnmatch.fnmatch(name, pattern):
+    for patterns, axes in overrides:
+        if any(fnmatch.fnmatch(name, p) for p in patterns):
             out.update(axes)
     return out
 # "<language>/<dataset_name>" of the ASR datasets whose audio starts with the speech (no leading
@@ -96,6 +119,17 @@ def weights_for(name):
 ASR_TIMESTAMPS = {f"{l}/Multilingual_TEDx" for l in ("fr", "de", "es", "it", "pt", "ar")} | {
     "fr/CFPP2000", "fr/CLAPI", "fr/OFROM", "fr/SUMM-RE", "fr/CFPB", "fr/ESLO", "fr/YouTubeFr",
     "en/PeoplesSpeech", "ar/MGB5"}
+# the ASR / AST datasets (custom.dataset_name, "<pair>/" of a translation dropped) of one speaker
+# per clip, its nonspeech lines included (build_nonspeech.py joins consecutive segments of one
+# recording): their lines may be rendered with <speakers>, <S1>
+ASR_SPEAKERS = ("CommonVoice*", "CoVoST", "FLEURS", "FLEURS_nonspeech", "Multilingual_LibriSpeech*", "Multilingual_TEDx")
+
+
+def one_speaker(custom):
+    name = (custom.get("dataset_name") or "").split("/")[-1]
+    return not custom.get("diarization") and any(fnmatch.fnmatch(name, p) for p in ASR_SPEAKERS)
+
+
 # languages with no case: the case axis is the punctuation only (cased_punct / cased_nopunct, each
 # with the weight of its lowercase twin added), always <no_lowercase>
 UNCASED = {"ar"}
@@ -234,10 +268,11 @@ def segments(text, custom):
                 raise ValueError(f"not a diarization turn: {line!r}")
             turns.append((int(m[1]), float(m[2]), float(m[4]), m[3]))
     elif nonspeech_turns(text, custom.get("nonspeech_spans")):
-        turns = [(None, a, b, t) for a, b, t in nonspeech_turns(text, custom["nonspeech_spans"])]
+        speaker = 1 if one_speaker(custom) else None
+        turns = [(speaker, a, b, t) for a, b, t in nonspeech_turns(text, custom["nonspeech_spans"])]
     else:
         duration = custom.get("duration")
-        turns = [(None, 0.0, duration, text)]
+        turns = [(1 if one_speaker(custom) else None, 0.0, duration, text)]
     out = []
     for speaker, start, end, words in turns:
         parts = SPLIT_LANG_RE.split(words)           # text, tag, text, tag, text...
@@ -265,10 +300,14 @@ def layouts(custom, text, weights=WEIGHTS):
     langs = len({t.strip() for t in TAG_LANG_RE.findall(text)})
     if "nonspeech_spans" in custom and not nonspeech_turns(text, custom["nonspeech_spans"]):
         return {"text": 1.0}                     # a mixed clip whose speech is not located
-    if f"{custom.get('language')}/{custom.get('dataset_name')}" in ASR_TIMESTAMPS and \
-            custom.get("duration") and langs <= 1:
-        return dict(w["asr"])
-    return {"text": 1.0}
+    timestamps = f"{custom.get('language')}/{custom.get('dataset_name')}" in ASR_TIMESTAMPS and \
+        custom.get("duration") and langs <= 1
+    if one_speaker(custom) and has_words(strip_markup(text, False, False)):
+        out = dict(w["asr_speakers_timestamps" if timestamps else "asr_speakers"])
+        if custom.get("nonspeech_spans") and any(r != "speech" for r, _, _ in custom["nonspeech_spans"]):
+            out.pop("text+speakers+timestamps", None)   # a background region is no speaker's turn
+        return out
+    return dict(w["asr"]) if timestamps else {"text": 1.0}
 
 
 def flags(layout):

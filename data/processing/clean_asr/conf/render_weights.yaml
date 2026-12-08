@@ -1,0 +1,28 @@
+# Per-file draw weights of render_formatted.py, over kv_render.WEIGHTS.
+# overrides: a list of {match: [fnmatch patterns on "<language>/<Dataset>/<file name>"], <axis>: weights};
+# each axis given replaces that of kv_render.WEIGHTS, the entries applied in order (the last match wins).
+# <language>: the directory above formatted/ (fr, en, ..., or an AST pair); <file name>: without
+# _digits.jsonl (train_recasepunc, train_recasepunc_nonspeech, ...).
+# case cells: cased_punct, lower_punct, lower_nopunct, cased_nopunct (Arabic, uncased: each lower_ cell
+# added to its cased_ twin). cased_nopunct at most 0.05 (a pattern of little use). Measured on 1000 rendered lines per file (tmp/formatted_inspect/).
+
+overrides:
+  # spontaneous speech punctuated by recasepunc: over-punctuated (~4 words per mark, "euh." ends a
+  # sentence in 20-35 % of the lines with hesitations, a period where a removed hesitation was, then a
+  # capital), so the capitals of cased_nopunct are wrong too. Read speech through recasepunc
+  # (Multilingual_LibriSpeech_recasepunc, VoxForge, AfricanAccentedFrench) is clean: default weights
+  - match: ["fr/CFPP2000/*", "fr/CFPB/*", "fr/CLAPI/*", "fr/ESLO/*", "fr/OFROM/*", "fr/TCOF_Adultes/*",
+            "fr/TCOF_Enfants/*"]
+    case: {cased_punct: 0.3, lower_punct: 0.05, lower_nopunct: 0.6, cased_nopunct: 0.05}
+
+  # the worst of them: "euh." in 9 lines of 10 that keep hesitations
+  - match: ["fr/LesVocaux/*"]
+    case: {cased_punct: 0.15, lower_punct: 0.05, lower_nopunct: 0.75, cased_nopunct: 0.05}
+
+  # human transcripts, true case but sparse punctuation (long lines with no mark, no final mark)
+  - match: ["fr/ACSYNT/*", "fr/SUMM-RE/*", "fr/LVL-Atril-CTFNN1/*", "fr/SimSamu/*"]
+    case: {cased_punct: 0.3, lower_punct: 0.05, lower_nopunct: 0.6, cased_nopunct: 0.05}
+
+  # Arabic with almost no punctuation (MGB2 ~85 words per mark, ESCWA ~40)
+  - match: ["ar/MGB2/*", "ar/ESCWA/*"]
+    case: {cased_punct: 0.2, lower_punct: 0.0, lower_nopunct: 0.8, cased_nopunct: 0.0}

@@ -9,7 +9,7 @@ the first K below the first N, then K from N on (default 1,5:2,25:4: uncased rea
 1 line, cased read speech 2, speech with events and hesitations 4). The combinations of a line are
 drawn one by one without replacement from all those it allows (kv_render.pool: number format
 included, the digits and the words file give one each), each weighted by the product of
-kv_render.WEIGHTS over its axes (kv_render.WEIGHT_OVERRIDES: per file) (numbers in words: 0.3 on a line with numbers, 0.01 on a line with
+kv_render.WEIGHTS over its axes (per file: --weights, conf/render_weights.yaml) (numbers in words: 0.3 on a line with numbers, 0.01 on a line with
 none). A line rendered empty (nothing to transcribe) is kept --empty-fraction of the time
 (clean_asr.py empty_fraction), always in _nonspeech / _silence files (silence_empty_fraction).
 Every rendered line is checked (kv_render.check: case, punctuation, events,
@@ -70,8 +70,14 @@ def main():
     p.add_argument("--examples", type=int, default=3)
     p.add_argument("--language-tags", type=float, help="how often language tags are asked for "
                    "(default: kv_render.WEIGHTS)")
+    p.add_argument("--weights", default=kv_render.WEIGHT_OVERRIDES_PATH,
+                   help="the per-file weights over kv_render.WEIGHTS (default: conf/render_weights.yaml)")
     p.add_argument("--overwrite", action="store_true")
     args = p.parse_args()
+    overrides = kv_render.load_overrides(args.weights)
+    dataset_dir = os.path.normpath(os.path.abspath(args.dataset_dir))
+    # "<language>/<Dataset>": the directory above formatted/ and the dataset's
+    file_prefix = f"{os.path.basename(os.path.dirname(os.path.dirname(dataset_dir)))}/{os.path.basename(dataset_dir)}"
 
     hesitations = [form for form, _ in C.Disfluencies.forms(args.lang)] if args.lang else []
     fmt = C.NumberFormat(args.lang) if args.lang and C.has_numbers_rules(args.lang) else None
@@ -80,7 +86,10 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     for digits_path in sorted(glob.glob(os.path.join(args.dataset_dir, "full", "*_digits.jsonl"))):
         name = os.path.basename(digits_path)[:-len("_digits.jsonl")]
-        weights = kv_render.weights_for(f"{os.path.basename(os.path.normpath(args.dataset_dir))}/{name}")
+        weights = kv_render.weights_for(f"{file_prefix}/{name}", overrides)
+        if weights != kv_render.WEIGHTS:
+            print(f"{file_prefix}/{name}: weights {[a for a in weights if weights[a] != kv_render.WEIGHTS[a]]} "
+                  f"from {args.weights}", flush=True)
         if args.language_tags is not None:
             weights["language_tags"] = args.language_tags
         words = {}
