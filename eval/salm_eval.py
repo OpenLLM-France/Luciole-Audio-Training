@@ -301,15 +301,22 @@ def infer(model, cfg, dataset_config):
     prompt = []
     if cfg.system_prompt is not None:
         prompt.append({"role": "system", "content": cfg.system_prompt})
+    # The audio placeholder as the model was trained on it: model.audio_prompt_tag when the
+    # training wrapped it (e.g. "<boa><|audio|><eoa>"), else the bare locator token.
+    audio_tag = model.cfg.get("audio_prompt_tag", None) or model.audio_locator_tag
+    # what joined the text prompt and its audio in training (data turn_separator, model.turn_separator)
+    sep = model.cfg.get("turn_separator", None) or " "
     # If no user prompt is provided, just use the audio placeholder.
-    content = model.audio_locator_tag
+    content = audio_tag
     # Otherwise:
-    # * if user prompt already has audio placeholder, add it as-is,
+    # * if user prompt already has audio placeholder, add it as-is (wrapped if need be),
     # * if not, append audio placeholder at the end of user prompt
     if dataset_config.dataset_prompt is not None:
         content = dataset_config.dataset_prompt
         if model.audio_locator_tag not in content:
-            content = f"{content} {model.audio_locator_tag}"
+            content = f"{content}{sep}{audio_tag}"
+        elif audio_tag not in content:
+            content = content.replace(model.audio_locator_tag, audio_tag)
     prompt.append({"role": "user", "content": content})
     refs = []
     hyps = []
@@ -327,9 +334,9 @@ def infer(model, cfg, dataset_config):
             for cut in batch["cuts"]:
                 try:
                     if cut.supervisions[0].custom:
-                        batch_prompt.append([{"role": "user", "content": f"{cut.supervisions[0].custom.get('context', '')} {model.audio_locator_tag}"}])
+                        batch_prompt.append([{"role": "user", "content": f"{cut.supervisions[0].custom.get('context', '')}{sep}{audio_tag}"}])
                     else:
-                        batch_prompt.append([{"role": "user", "content": f"{model.audio_locator_tag}"}])
+                        batch_prompt.append([{"role": "user", "content": audio_tag}])
                 except Exception as e:
                     raise Exception(f"Error cut {cut.id} : {cut}") from e
         else:

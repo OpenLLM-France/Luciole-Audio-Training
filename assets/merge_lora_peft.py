@@ -12,6 +12,32 @@ BASE_LAYER_RE = re.compile(r"^(.*)\.base_layer\.weight$")
 AUTOMODEL_LORA_A_RE = re.compile(r"^(.*)\.lora_A\.weight$")
 
 
+TOKEN_ROWS_SUFFIX = ".token_adapter.trainable_tokens_delta.default"
+TOKEN_BASE_SUFFIX = ".token_adapter.base_layer.weight"
+
+
+def merge_token_rows(keys, get_tensor, token_ids):
+    """PEFT trainable tokens (model.trainable_tokens): 'X.token_adapter.base_layer.weight' +
+    'X.token_adapter.trainable_tokens_delta.default' (full row values, not deltas) -> 'X.weight'
+    with those rows copied in. Returns the new keys and a getter over them."""
+    rows = {k[: -len(TOKEN_ROWS_SUFFIX)]: k for k in keys if k.endswith(TOKEN_ROWS_SUFFIX)}
+    if not rows:
+        return keys, get_tensor
+    if not token_ids:
+        raise ValueError("Checkpoint has trainable-token rows but config.json has no 'trainable_token_ids'")
+    merged = {}
+    for prefix, rows_key in rows.items():
+        base_key = prefix + TOKEN_BASE_SUFFIX
+        if base_key not in keys:
+            continue  # a weight-tied lm_head: its base weight is the embedding's
+        base, values = get_tensor(base_key), get_tensor(rows_key)
+        merged[prefix + ".weight"] = base.index_copy(0, torch.tensor(token_ids), values.to(base))
+        print(f"  merged {len(token_ids)} trainable-token rows into {prefix}.weight")
+    dropped = {k for k in keys if k.endswith(TOKEN_ROWS_SUFFIX) or k.endswith(TOKEN_BASE_SUFFIX)}
+    new_keys = (keys - dropped) | set(merged)
+    return new_keys, lambda k: merged[k] if k in merged else get_tensor(k)
+
+
 def merge_peft(keys, get_tensor, lora_cfg):
     """HF-PEFT style (used by the 1B): tensor names '...base_layer.weight' /
     '...lora_A.default.weight' / '...lora_B.default.weight'. PEFT's get_peft_model also wraps
@@ -147,17 +173,20 @@ def main():
         if is_automodel:
             merged = merge_automodel(keys, get_tensor, lora_cfg)
         else:
+            keys, get_tensor = merge_token_rows(keys, get_tensor, config.get("trainable_token_ids"))
             merged = merge_peft(keys, get_tensor, lora_cfg)
 
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ckpt_dir, out_dir, ignore=shutil.ignore_patterns("model.safetensors"))
 
-    new_config = {k: v for k, v in config.items() if k not in ("lora", "use_nemo_automodel")}
+    # The trained token rows are now in the weights; token_renames stays (the tokenizer needs it).
+    dropped = ("lora", "use_nemo_automodel", "trainable_tokens", "trainable_token_ids", "trainable_tokens_lr")
+    new_config = {k: v for k, v in config.items() if k not in dropped}
     (out_dir / "config.json").write_text(json.dumps(new_config, indent=2) + "\n")
 
     save_file(merged, str(out_dir / "model.safetensors"), metadata={"format": "pt"})
     print(f"Wrote {out_dir / 'model.safetensors'}")
-    print(f"Wrote {out_dir / 'config.json'} (lora / use_nemo_automodel removed)")
+    print(f"Wrote {out_dir / 'config.json'} ({', '.join(k for k in dropped if k in config)} removed)")
 
 
 if __name__ == "__main__":

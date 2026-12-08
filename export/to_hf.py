@@ -24,6 +24,7 @@ from omegaconf import DictConfig, OmegaConf
 from safetensors.torch import save_file
 
 from nemo.collections.speechlm2.parts.hf_hub import LLM_BACKBONE_DIR
+from nemo.collections.speechlm2.parts.trainable_tokens import rename_tokens, set_prepend_scheme
 from nemo.core.config import hydra_runner
 from nemo.utils.dtype import str_to_dtype
 from nemo.utils.model_utils import import_class_by_path
@@ -410,6 +411,9 @@ def prepare_for_vllm(output_dir: str, model_cfg: dict) -> None:
     if existing:
         LOG.info("Overwriting existing files in %s: %s", output_dir, existing)
     tok = AutoTokenizer.from_pretrained(pretrained_llm, trust_remote_code=True)
+    # Same renames as training (model.token_renames, e.g. <unused8> -> <fr>).
+    rename_tokens(tok, model_cfg.get("token_renames"))
+    set_prepend_scheme(tok, model_cfg.get("tokenizer_prepend_scheme"))
     if audio_token not in tok.get_vocab():
         tok.add_special_tokens({"additional_special_tokens": [audio_token]})
     tok.save_pretrained(str(output_dir))
