@@ -23,7 +23,7 @@ demo/WebRTC_app/.env
 build/
 data/contexts/translation/
 data/datasets2nemo/jz/
-training/conf/run/xp/arabic/
+training/conf/run/xp/
 plots/
 .claude/
 tmp*
