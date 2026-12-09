@@ -20,58 +20,62 @@ model:
   # space itself, so a text gives the same tokens alone and inside the chat template.
   tokenizer_prepend_scheme: never
 
-  # The 40 unused vocabulary entries (<unusedN>, rows identical and ~0) take the tag strings of
-  # the formatted data and the prompt tokens of data/contexts/transcribe_prompt.json, so each one
-  # encodes to a single id. Each string starts with a space, like the
-  # words ("▁Bonjour") and timestamps ("▁["); the data writes a space before every tag, line starts
-  # included ("<fr>" without it falls back to subwords). model.trainable_tokens then trains only those
-  # rows (PEFT trainable_token_indices, input embedding and tied LM head). The HF export, its
-  # tokenizer, assets/merge_lora_peft.py and the vLLM plugin carry both settings.
+  # Vocabulary entries never produced by the tokenizer take the tag strings of the formatted data
+  # and the prompt tokens of data/contexts/transcribe_prompt.json, so each one encodes to a single id:
+  # - <unused8>-<unused39> (ids 268-299): " <S" and the prompt tokens; <unused31>-<unused39> free.
+  # - the byte-fallback tokens of printable ASCII <0x20>-<0x7E> (ids 36-130; those bytes are in
+  #   the vocabulary as characters): sound events, then languages; <0x31>-<0x7E> free for new
+  #   languages.
+  # Each string starts with a space, like the words ("▁Bonjour") and timestamps ("▁["); the data
+  # writes a space before every tag, line starts included ("<fr>" without it falls back to
+  # subwords). model.trainable_tokens then trains only those rows (PEFT trainable_token_indices,
+  # input embedding and tied LM head). The HF export, its tokenizer, assets/merge_lora_peft.py and
+  # the vLLM plugin carry both settings.
   token_renames:
-    # Language tags of the output (the language spoken).
-    "<unused8>": " <fr>"
-    "<unused9>": " <en>"
-    "<unused10>": " <es>"
-    "<unused11>": " <it>"
-    "<unused12>": " <nl>"
-    "<unused13>": " <de>"
-    "<unused14>": " <pt>"
-    "<unused15>": " <ar>"
-    # Event tags of the reference text.
-    "<unused16>": " [music]"
-    "<unused17>": " [noise]"
-    "<unused18>": " [inaudible]"
-    "<unused19>": " [cough]"
-    "<unused20>": " [beep]"
-    "<unused21>": " [silence]"
-    "<unused22>": " [applause]"
-    "<unused23>": " [breath]"
-    "<unused24>": " [laughter]"
     # Speaker tags: <S1> -> "<S" "1" ">", any speaker number.
-    "<unused25>": " <S"
+    "<unused8>": " <S"
     # Prompt (data/contexts/transcribe_prompt.json): source / target lines, keywords, the [on, off] flags.
-    "<unused26>": " <source>"
-    "<unused27>": " <target>"
-    "<unused28>": " <auto>"
-    "<unused29>": " <keywords>"
-    "<unused30>": " <text>"
-    "<unused31>": " <no_text>"
-    "<unused32>": " <language_tags>"
-    "<unused33>": " <no_language_tags>"
-    "<unused34>": " <speakers>"
-    "<unused35>": " <no_speakers>"
-    "<unused36>": " <timestamps>"
-    "<unused37>": " <no_timestamps>"
-    "<unused38>": " <lowercase>"
-    "<unused39>": " <no_lowercase>"
-    "<unused40>": " <punctuation>"
-    "<unused41>": " <no_punctuation>"
-    "<unused42>": " <events>"
-    "<unused43>": " <no_events>"
-    "<unused44>": " <disfluencies>"
-    "<unused45>": " <no_disfluencies>"
-    "<unused46>": " <digits>"
-    "<unused47>": " <no_digits>"
+    "<unused9>": " <source>"
+    "<unused10>": " <target>"
+    "<unused11>": " <auto>"
+    "<unused12>": " <keywords>"
+    "<unused13>": " <text>"
+    "<unused14>": " <no_text>"
+    "<unused15>": " <language_tags>"
+    "<unused16>": " <no_language_tags>"
+    "<unused17>": " <speakers>"
+    "<unused18>": " <no_speakers>"
+    "<unused19>": " <timestamps>"
+    "<unused20>": " <no_timestamps>"
+    "<unused21>": " <lowercase>"
+    "<unused22>": " <no_lowercase>"
+    "<unused23>": " <punctuation>"
+    "<unused24>": " <no_punctuation>"
+    "<unused25>": " <events>"
+    "<unused26>": " <no_events>"
+    "<unused27>": " <disfluencies>"
+    "<unused28>": " <no_disfluencies>"
+    "<unused29>": " <digits>"
+    "<unused30>": " <no_digits>"
+    # Event tags of the reference text.
+    "<0x20>": " [music]"
+    "<0x21>": " [noise]"
+    "<0x22>": " [inaudible]"
+    "<0x23>": " [cough]"
+    "<0x24>": " [beep]"
+    "<0x25>": " [silence]"
+    "<0x26>": " [applause]"
+    "<0x27>": " [breath]"
+    "<0x28>": " [laughter]"
+    # Language tags of the output (the language spoken).
+    "<0x29>": " <fr>"
+    "<0x2A>": " <en>"
+    "<0x2B>": " <es>"
+    "<0x2C>": " <it>"
+    "<0x2D>": " <nl>"
+    "<0x2E>": " <de>"
+    "<0x2F>": " <pt>"
+    "<0x30>": " <ar>"
   # Token -> text whose subword embeddings' mean starts its row.
   trainable_tokens:
     " <fr>": "French"
@@ -116,7 +120,7 @@ model:
     " <no_digits>": "no digits"
   # The rows hold full embedding values (rms ~6e-3), not small deltas, so they get their own lr
   # (weight decay 0). To tune.
-  trainable_tokens_lr: 5e-5
+  trainable_tokens_lr: 2e-5
 
 data:
   train_ds:

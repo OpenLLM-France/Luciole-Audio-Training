@@ -1,0 +1,49 @@
+# @package data.validation_ds.datasets
+# Validation for the v5 transcribe runs trained on formatted/ (input_cfg_train_formatted*.yaml):
+# the sets of v5_transcribe.yaml taken from formatted/<Dataset>/rendered/<split>_mixed.jsonl,
+# every line once with a combination drawn as in the train (transcribe_prompt format).
+
+asr_fr:
+  input_cfg:
+    - type: multimodal_conversation
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CommonVoice/rendered/dev_mixed.jsonl
+      tags: {lang: fr}
+
+asr_en:
+  input_cfg:
+    - type: multimodal_conversation
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/CommonVoice/rendered/dev_mixed.jsonl
+      tags: {lang: en}
+
+asr_es:
+  input_cfg:
+    - type: multimodal_conversation
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/CommonVoice/rendered/dev_mixed.jsonl
+      tags: {lang: es}
+
+asr_ar:
+  input_cfg:
+    - type: multimodal_conversation
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/CommonVoice/rendered/dev_mixed.jsonl
+      tags: {lang: ar}
+
+ast_fr_en:
+  input_cfg:
+    - type: multimodal_conversation
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-en/formatted/Multilingual_TEDx/rendered/dev_mixed.jsonl
+      tags: {lang: en}
+
+ast_es_fr:
+  input_cfg:
+    - type: multimodal_conversation
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-fr/formatted/Multilingual_TEDx/rendered/dev_mixed.jsonl
+      tags: {lang: fr}
+
+# Diarization: limit_val_batches=16 x batch 8 -> only the first ~512 rows (4 GPUs) are scored, and
+# the files are ordered by recording: TCOF covers 21 of its 30 recordings there
+# (AMI 12, ESLO 6, ICSI 2, CFPP2000 1).
+diar_fr_tcof:
+  input_cfg:
+    - type: multimodal_conversation
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/diarization/fr/formatted/tcof/rendered/validation_mixed.jsonl
+      tags: {lang: fr}

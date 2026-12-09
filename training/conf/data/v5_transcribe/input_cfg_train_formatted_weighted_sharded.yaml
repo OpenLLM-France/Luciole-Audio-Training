@@ -1,0 +1,1720 @@
+- input_cfg:
+  - input_cfg:
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/FLEURS/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0081
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/Speech-MASSIVE/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.0078
+    - input_cfg:
+      - input_cfg:
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/Multilingual_LibriSpeech_recasepunc/rendered/train_recasepunc_shards/train_recasepunc__OP_0..198_CL_.jsonl
+          type: multimodal_conversation
+          weight: 0.96
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/Multilingual_LibriSpeech_recasepunc/rendered/train_recasepunc_contextual_biasing_shards/train_recasepunc_contextual_biasing__OP_0..247_CL_.jsonl
+          tags:
+            sub_task: contextual_biasing
+          type: multimodal_conversation
+          weight: 0.04
+        type: group
+        weight: 1
+      type: group
+      weight: 0.08
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/CommonVoice/rendered/train_shards/train__OP_0..473_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/CommonVoice/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..221_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.1107
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/PxSLU/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/PxSLU/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0022
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/VoxForge/rendered/train_recasepunc_shards/train_recasepunc__OP_0..8_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/VoxForge/rendered/train_recasepunc_contextual_biasing_shards/train_recasepunc_contextual_biasing__OP_0..9_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0152
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/ACSYNT/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/ACSYNT/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0085
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LINAGORA_Meetings/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LINAGORA_Meetings/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0106
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/LVL-Atril-CTFAR/rendered/train_shards/train__OP_0..45_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/LVL-Atril-CTFAR/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..34_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/LVL-Atril-CTFAR/rendered/train_nonspeech_shards/train_nonspeech__OP_0..8_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0341
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/LVL-Atril-CTFNN1/rendered/train_shards/train__OP_0..42_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/LVL-Atril-CTFNN1/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..25_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/LVL-Atril-CTFNN1/rendered/train_nonspeech_shards/train_nonspeech__OP_0..8_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.033
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/PFC/rendered/train_shards/train__OP_0..43_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/PFC/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..35_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0336
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..91_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..86_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/Multilingual_TEDx/rendered/train_nonspeech_shards/train_nonspeech__OP_0..18_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0485
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/SimSamu/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/SimSamu/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0079
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/VoxPopuli/rendered/train_shards/train__OP_0..28_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/VoxPopuli/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..26_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0272
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/AfricanAccentedFrench/rendered/train_recasepunc_shards/train_recasepunc__OP_0..9_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/AfricanAccentedFrench/rendered/train_recasepunc_contextual_biasing_shards/train_recasepunc_contextual_biasing__OP_0..9_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0154
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/CFPB/rendered/train_recasepunc_shards/train_recasepunc__OP_0..14_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.94
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/CFPB/rendered/train_recasepunc_contextual_biasing_shards/train_recasepunc_contextual_biasing__OP_0..6_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CFPB/rendered/train_recasepunc_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.02
+      type: group
+      weight: 0.0193
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/CFPP2000/rendered/train_recasepunc_shards/train_recasepunc__OP_0..23_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/CFPP2000/rendered/train_recasepunc_contextual_biasing_shards/train_recasepunc_contextual_biasing__OP_0..16_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0247
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/CLAPI/rendered/train_recasepunc_shards/train_recasepunc__OP_0..11_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/CLAPI/rendered/train_recasepunc_contextual_biasing_shards/train_recasepunc_contextual_biasing__OP_0..8_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0171
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/ESLO/rendered/train_recasepunc_shards/train_recasepunc__OP_0..351_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/ESLO/rendered/train_recasepunc_contextual_biasing_shards/train_recasepunc_contextual_biasing__OP_0..109_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/ESLO/rendered/train_recasepunc_nonspeech_shards/train_recasepunc_nonspeech__OP_0..38_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0953
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LesVocaux/rendered/train_recasepunc.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LesVocaux/rendered/train_recasepunc_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0021
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/TCOF_Adultes/rendered/train_recasepunc_shards/train_recasepunc__OP_0..58_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/TCOF_Adultes/rendered/train_recasepunc_contextual_biasing_shards/train_recasepunc_contextual_biasing__OP_0..41_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0389
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/TCOF_Enfants/rendered/train_recasepunc_shards/train_recasepunc__OP_0..57_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/TCOF_Enfants/rendered/train_recasepunc_contextual_biasing_shards/train_recasepunc_contextual_biasing__OP_0..32_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0386
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/OFROM/rendered/train_recasepunc_shards/train_recasepunc__OP_0..90_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/OFROM/rendered/train_recasepunc_contextual_biasing_shards/train_recasepunc_contextual_biasing__OP_0..45_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0484
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/Yodas2/rendered/train_shards/train__OP_0..333_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/Yodas2/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..215_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/Yodas2/rendered/train_nonspeech_shards/train_nonspeech__OP_0..57_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0928
+    - input_cfg:
+      - input_cfg:
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split0_shards/train_split0__OP_0..174_CL_.jsonl
+          type: multimodal_conversation
+          weight: 0.86
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split0_contextual_biasing_shards/train_split0_contextual_biasing__OP_0..159_CL_.jsonl
+          tags:
+            sub_task: contextual_biasing
+          type: multimodal_conversation
+          weight: 0.04
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split0_nonspeech_shards/train_split0_nonspeech__OP_0..25_CL_.jsonl
+          tags:
+            sub_task: nonspeech
+          type: multimodal_conversation
+          weight: 0.1
+        type: group
+        weight: 0.1482
+      - input_cfg:
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split1_shards/train_split1__OP_0..171_CL_.jsonl
+          type: multimodal_conversation
+          weight: 0.86
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split1_contextual_biasing_shards/train_split1_contextual_biasing__OP_0..177_CL_.jsonl
+          tags:
+            sub_task: contextual_biasing
+          type: multimodal_conversation
+          weight: 0.04
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split1_nonspeech_shards/train_split1_nonspeech__OP_0..19_CL_.jsonl
+          tags:
+            sub_task: nonspeech
+          type: multimodal_conversation
+          weight: 0.1
+        type: group
+        weight: 0.1471
+      - input_cfg:
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split2_shards/train_split2__OP_0..173_CL_.jsonl
+          type: multimodal_conversation
+          weight: 0.86
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split2_contextual_biasing_shards/train_split2_contextual_biasing__OP_0..180_CL_.jsonl
+          tags:
+            sub_task: contextual_biasing
+          type: multimodal_conversation
+          weight: 0.04
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split2_nonspeech_shards/train_split2_nonspeech__OP_0..19_CL_.jsonl
+          tags:
+            sub_task: nonspeech
+          type: multimodal_conversation
+          weight: 0.1
+        type: group
+        weight: 0.148
+      - input_cfg:
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split3_shards/train_split3__OP_0..172_CL_.jsonl
+          type: multimodal_conversation
+          weight: 0.86
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split3_contextual_biasing_shards/train_split3_contextual_biasing__OP_0..177_CL_.jsonl
+          tags:
+            sub_task: contextual_biasing
+          type: multimodal_conversation
+          weight: 0.04
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split3_nonspeech_shards/train_split3_nonspeech__OP_0..19_CL_.jsonl
+          tags:
+            sub_task: nonspeech
+          type: multimodal_conversation
+          weight: 0.1
+        type: group
+        weight: 0.1473
+      - input_cfg:
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split4_shards/train_split4__OP_0..165_CL_.jsonl
+          type: multimodal_conversation
+          weight: 0.86
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split4_contextual_biasing_shards/train_split4_contextual_biasing__OP_0..171_CL_.jsonl
+          tags:
+            sub_task: contextual_biasing
+          type: multimodal_conversation
+          weight: 0.04
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split4_nonspeech_shards/train_split4_nonspeech__OP_0..18_CL_.jsonl
+          tags:
+            sub_task: nonspeech
+          type: multimodal_conversation
+          weight: 0.1
+        type: group
+        weight: 0.1447
+      - input_cfg:
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split5_shards/train_split5__OP_0..156_CL_.jsonl
+          type: multimodal_conversation
+          weight: 0.86
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split5_contextual_biasing_shards/train_split5_contextual_biasing__OP_0..162_CL_.jsonl
+          tags:
+            sub_task: contextual_biasing
+          type: multimodal_conversation
+          weight: 0.04
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split5_nonspeech_shards/train_split5_nonspeech__OP_0..18_CL_.jsonl
+          tags:
+            sub_task: nonspeech
+          type: multimodal_conversation
+          weight: 0.1
+        type: group
+        weight: 0.1405
+      - input_cfg:
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split6_shards/train_split6__OP_0..122_CL_.jsonl
+          type: multimodal_conversation
+          weight: 0.86
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split6_contextual_biasing_shards/train_split6_contextual_biasing__OP_0..112_CL_.jsonl
+          tags:
+            sub_task: contextual_biasing
+          type: multimodal_conversation
+          weight: 0.04
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split6_nonspeech_shards/train_split6_nonspeech__OP_0..14_CL_.jsonl
+          tags:
+            sub_task: nonspeech
+          type: multimodal_conversation
+          weight: 0.1
+        type: group
+        weight: 0.1243
+      type: group
+      weight: 0.18
+    tags:
+      lang: fr
+    type: group
+    weight: 0.29
+  - input_cfg:
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/CommonVoice/rendered/train_shards/train__OP_0..910_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/CommonVoice/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..251_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.1108
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/FLEURS/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0053
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/Multilingual_LibriSpeech/rendered/train_shards/train__OP_0..4316_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..214_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.2412
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/VoxPopuli/rendered/train_shards/train__OP_0..70_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/VoxPopuli/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..91_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0309
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/AMI/rendered/train_shards/train__OP_0..56_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/AMI/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..32_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0276
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/ICSI/rendered/train_shards/train__OP_0..56_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/ICSI/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..29_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0275
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/GigaSpeech/rendered/train_shards/train__OP_0..3239_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/GigaSpeech/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..192_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.2089
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/SLUE-SQA5/rendered/train_shards/train__OP_0..5_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.75
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/SLUE-SQA5_questions/rendered/train_questions_shards/train_questions__OP_0..15_CL_.jsonl
+        tags:
+          sub_task: questions
+        type: multimodal_conversation
+        weight: 0.25
+      type: group
+      weight: 0.0089
+    - input_cfg:
+      - input_cfg:
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/PeoplesSpeech/rendered/train_shards/train__OP_0..120_CL_.jsonl
+          type: multimodal_conversation
+          weight: 0.96
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/PeoplesSpeech/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..133_CL_.jsonl
+          tags:
+            sub_task: contextual_biasing
+          type: multimodal_conversation
+          weight: 0.04
+        type: group
+        weight: 0.7107
+      - input_cfg:
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/PeoplesSpeech/rendered/train_sa_shards/train_sa__OP_0..19_CL_.jsonl
+          type: multimodal_conversation
+          weight: 0.96
+        - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/PeoplesSpeech/rendered/train_sa_contextual_biasing_shards/train_sa_contextual_biasing__OP_0..22_CL_.jsonl
+          tags:
+            sub_task: contextual_biasing
+          type: multimodal_conversation
+          weight: 0.04
+        type: group
+        weight: 0.2893
+      type: group
+      weight: 0.08
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/TEDLIUM/rendered/train_shards/train__OP_0..17_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/TEDLIUM/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..19_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0153
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/Yodas2/rendered/train_shards/train__OP_0..4406_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/Yodas2/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..212_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/en/formatted/Yodas2/rendered/train_nonspeech_shards/train_nonspeech__OP_0..182_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.2437
+    tags:
+      lang: en
+    type: group
+    weight: 0.29
+  - input_cfg:
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/CommonVoice/rendered/train_shards/train__OP_0..486_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/CommonVoice/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..222_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.3261
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/FLEURS/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0225
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Speech-MASSIVE/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.0231
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..5_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..5_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0342
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/Multilingual_LibriSpeech/rendered/train_shards/train__OP_0..186_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..207_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.2023
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/VoxPopuli/rendered/train_shards/train__OP_0..43_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/VoxPopuli/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..52_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0972
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/Yodas2/rendered/train_shards/train__OP_0..396_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/Yodas2/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..244_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/de/formatted/Yodas2/rendered/train_nonspeech_shards/train_nonspeech__OP_0..107_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.2946
+    tags:
+      lang: de
+    type: group
+    weight: 0.08
+  - input_cfg:
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/CommonVoice/rendered/train_shards/train__OP_0..282_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/CommonVoice/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..221_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.2667
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/FLEURS/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0234
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/Speech-MASSIVE/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.0047
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..80_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..79_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/Multilingual_TEDx/rendered/train_nonspeech_shards/train_nonspeech__OP_0..16_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.1425
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/Multilingual_LibriSpeech/rendered/train_shards/train__OP_0..88_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..97_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.1488
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/VoxPopuli/rendered/train_shards/train__OP_0..19_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/VoxPopuli/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..24_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0703
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/Yodas2/rendered/train_shards/train__OP_0..469_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/Yodas2/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..216_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/es/formatted/Yodas2/rendered/train_nonspeech_shards/train_nonspeech__OP_0..121_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.3435
+    tags:
+      lang: es
+    type: group
+    weight: 0.08
+  - input_cfg:
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/CommonVoice/rendered/train_shards/train__OP_0..138_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/CommonVoice/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..147_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.2887
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/FLEURS/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0379
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..39_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..40_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/Multilingual_TEDx/rendered/train_nonspeech_shards/train_nonspeech__OP_0..7_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.1545
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/Multilingual_LibriSpeech/rendered/train_shards/train__OP_0..23_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..26_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.1197
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/VoxPopuli/rendered/train_shards/train__OP_0..8_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/VoxPopuli/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..9_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0725
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/Yodas2/rendered/train_shards/train__OP_0..176_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/Yodas2/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..193_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/it/formatted/Yodas2/rendered/train_nonspeech_shards/train_nonspeech__OP_0..31_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.3267
+    tags:
+      lang: it
+    type: group
+    weight: 0.06
+  - input_cfg:
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/nl/formatted/CommonVoice/rendered/train_shards/train__OP_0..34_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/nl/formatted/CommonVoice/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..37_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.1887
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/FLEURS/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0468
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/Speech-MASSIVE/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.0077
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/nl/formatted/Multilingual_LibriSpeech/rendered/train_shards/train__OP_0..148_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/nl/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..165_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.3913
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/nl/formatted/VoxPopuli/rendered/train_shards/train__OP_0..8_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/nl/formatted/VoxPopuli/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..8_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0924
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/nl/formatted/Yodas2/rendered/train_shards/train__OP_0..72_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/nl/formatted/Yodas2/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..79_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/nl/formatted/Yodas2/rendered/train_nonspeech_shards/train_nonspeech__OP_0..22_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.2731
+    tags:
+      lang: nl
+    type: group
+    weight: 0.05
+  - input_cfg:
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/pt/formatted/CommonVoice/rendered/train_shards/train__OP_0..17_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/pt/formatted/CommonVoice/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..18_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.1338
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/FLEURS/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0447
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/Speech-MASSIVE/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.0076
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/pt/formatted/Multilingual_LibriSpeech/rendered/train_shards/train__OP_0..14_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/pt/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..16_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.1229
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/pt/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..71_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/pt/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..62_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/pt/formatted/Multilingual_TEDx/rendered/train_nonspeech_shards/train_nonspeech__OP_0..14_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.2686
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/pt/formatted/Yodas2/rendered/train_shards/train__OP_0..176_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/pt/formatted/Yodas2/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..191_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/pt/formatted/Yodas2/rendered/train_nonspeech_shards/train_nonspeech__OP_0..42_CL_.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.4223
+    tags:
+      lang: pt
+    type: group
+    weight: 0.05
+  - input_cfg:
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/ar/formatted/CommonVoice/rendered/train_shards/train__OP_0..8_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/ar/formatted/CommonVoice/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..9_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0857
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/FLEURS/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0086
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/Speech-MASSIVE/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.0038
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/ar/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..9_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/ar/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..7_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.0937
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/ARABIC-SPEECH/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/ARABIC-SPEECH/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0037
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/ESCWA/rendered/all.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/ESCWA/rendered/all_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0017
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/ar/formatted/MASC/rendered/train_shards/train__OP_0..78_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/ar/formatted/MASC/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..79_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.307
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/ar/formatted/MGB2/rendered/train_shards/train__OP_0..54_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/ar/formatted/MGB2/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..60_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.2555
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/MGB5/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/MGB5/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0021
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/TARIC/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/TARIC/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0307
+    - input_cfg:
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/TunSwitch/rendered/train.jsonl
+        type: multimodal_conversation
+        weight: 0.96
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/TunSwitch/rendered/train_contextual_biasing.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      type: group
+      weight: 0.0107
+    - input_cfg:
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/ar/formatted/Yodas2/rendered/train_shards/train__OP_0..32_CL_.jsonl
+        type: multimodal_conversation
+        weight: 0.86
+      - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/asr/ar/formatted/Yodas2/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..30_CL_.jsonl
+        tags:
+          sub_task: contextual_biasing
+        type: multimodal_conversation
+        weight: 0.04
+      - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/Yodas2/rendered/train_nonspeech.jsonl
+        tags:
+          sub_task: nonspeech
+        type: multimodal_conversation
+        weight: 0.1
+      type: group
+      weight: 0.1968
+    tags:
+      lang: ar
+    type: group
+    weight: 0.1
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/misc/codeswitching/formatted/CS-FLEURS/rendered/train_shards/train__OP_0..7_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.2
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/misc/codeswitching/formatted/CVCodeSwitching/rendered/train_shards/train__OP_0..88_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.8
+    tags:
+      lang: mixed
+      sub_task: codeswitching
+    type: group
+    weight: 0.015
+  tags:
+    task: asr
+  type: group
+  weight: 0.65
+- input_cfg:
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/en-de/formatted/CoVoST/rendered/train_shards/train__OP_0..342_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/en-de/formatted/CoVoST/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..220_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: en
+      target_lang: de
+    type: group
+    weight: 0.0533
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/en-fr/formatted/CommonVoiceEN2FR/rendered/train_shards/train__OP_0..909_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/en-fr/formatted/CommonVoiceEN2FR/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..223_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: en
+      target_lang: fr
+    type: group
+    weight: 0.0868
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-de/formatted/CommonVoiceFR2DE/rendered/train_shards/train__OP_0..473_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-de/formatted/CommonVoiceFR2DE/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..240_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: de
+    type: group
+    weight: 0.0626
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-es/formatted/CommonVoiceFR2ES/rendered/train_shards/train__OP_0..474_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-es/formatted/CommonVoiceFR2ES/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..221_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: es
+    type: group
+    weight: 0.0626
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-es/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..16_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.96
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-es/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..15_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-es/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+      tags:
+        sub_task: silence
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: es
+    type: group
+    weight: 0.0116
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-it/formatted/CommonVoiceFR2IT/rendered/train_shards/train__OP_0..473_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-it/formatted/CommonVoiceFR2IT/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..221_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: it
+    type: group
+    weight: 0.0626
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-nl/formatted/CommonVoiceFR2NL/rendered/train_shards/train__OP_0..471_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-nl/formatted/CommonVoiceFR2NL/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..221_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: nl
+    type: group
+    weight: 0.0625
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-pt/formatted/CommonVoiceFR2PT/rendered/train_shards/train__OP_0..474_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-pt/formatted/CommonVoiceFR2PT/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..221_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: pt
+    type: group
+    weight: 0.0626
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-pt/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..10_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.96
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-pt/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..9_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-pt/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+      tags:
+        sub_task: silence
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: pt
+    type: group
+    weight: 0.0092
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-en/formatted/CoVoST/rendered/train_shards/train__OP_0..197_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-en/formatted/CoVoST/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..201_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: en
+    type: group
+    weight: 0.0404
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-en/formatted/CommonVoiceFR2EN/rendered/train_shards/train__OP_0..473_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-en/formatted/CommonVoiceFR2EN/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..229_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: en
+    type: group
+    weight: 0.0626
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-en/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..23_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.96
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-en/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..22_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-en/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+      tags:
+        sub_task: silence
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: en
+    type: group
+    weight: 0.0139
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/de-fr/formatted/CommonVoiceDE2FR/rendered/train_shards/train__OP_0..485_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/de-fr/formatted/CommonVoiceDE2FR/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..221_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: de
+      target_lang: fr
+    type: group
+    weight: 0.0634
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/de-en/formatted/CoVoST/rendered/train_shards/train__OP_0..210_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/de-en/formatted/CoVoST/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..219_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: de
+      target_lang: en
+    type: group
+    weight: 0.0418
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/es-fr/formatted/CommonVoiceES2FR/rendered/train_shards/train__OP_0..282_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/es-fr/formatted/CommonVoiceES2FR/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..221_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: es
+      target_lang: fr
+    type: group
+    weight: 0.0484
+  - input_cfg:
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-fr/formatted/Multilingual_TEDx/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.97
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-fr/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-fr/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+      tags:
+        sub_task: events_silence
+      type: multimodal_conversation
+      weight: 0.01
+    tags:
+      source_lang: es
+      target_lang: fr
+    type: group
+    weight: 0.0048
+  - input_cfg:
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-it/formatted/Multilingual_TEDx/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.97
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-it/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-it/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+      tags:
+        sub_task: events_silence
+      type: multimodal_conversation
+      weight: 0.01
+    tags:
+      source_lang: es
+      target_lang: it
+    type: group
+    weight: 0.006
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/es-pt/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..16_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.96
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/es-pt/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..16_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-pt/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+      tags:
+        sub_task: silence
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: es
+      target_lang: pt
+    type: group
+    weight: 0.0116
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/es-en/formatted/CoVoST/rendered/train_shards/train__OP_0..73_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/es-en/formatted/CoVoST/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..81_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: es
+      target_lang: en
+    type: group
+    weight: 0.0247
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/es-en/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..28_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.96
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/es-en/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..27_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/es-en/formatted/Multilingual_TEDx/rendered/train_nonspeech_shards/train_nonspeech__OP_0..5_CL_.jsonl
+      tags:
+        sub_task: silence
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: es
+      target_lang: en
+    type: group
+    weight: 0.0152
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/it-fr/formatted/CommonVoiceIT2FR/rendered/train_shards/train__OP_0..87_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/it-fr/formatted/CommonVoiceIT2FR/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..92_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: it
+      target_lang: fr
+    type: group
+    weight: 0.0269
+  - input_cfg:
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-es/formatted/Multilingual_TEDx/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.97
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-es/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-es/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+      tags:
+        sub_task: events_silence
+      type: multimodal_conversation
+      weight: 0.01
+    tags:
+      source_lang: it
+      target_lang: es
+    type: group
+    weight: 0.0038
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/it-en/formatted/CoVoST/rendered/train_shards/train__OP_0..34_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/it-en/formatted/CoVoST/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..37_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: it
+      target_lang: en
+    type: group
+    weight: 0.0168
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/it-en/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..19_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.96
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/it-en/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..19_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-en/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+      tags:
+        sub_task: silence
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: it
+      target_lang: en
+    type: group
+    weight: 0.0126
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/nl-fr/formatted/CommonVoiceNL2FR/rendered/train_shards/train__OP_0..34_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/nl-fr/formatted/CommonVoiceNL2FR/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..36_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: nl
+      target_lang: fr
+    type: group
+    weight: 0.017
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/pt-fr/formatted/CommonVoicePT2FR/rendered/train_shards/train__OP_0..18_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/pt-fr/formatted/CommonVoicePT2FR/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..18_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: pt
+      target_lang: fr
+    type: group
+    weight: 0.0123
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/pt-es/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..8_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.96
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/pt-es/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..8_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-es/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+      tags:
+        sub_task: silence
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: pt
+      target_lang: es
+    type: group
+    weight: 0.0086
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/pt-en/formatted/CoVoST/rendered/train_shards/train__OP_0..11_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/pt-en/formatted/CoVoST/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..12_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: pt
+      target_lang: en
+    type: group
+    weight: 0.0099
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/pt-en/formatted/Multilingual_TEDx/rendered/train_shards/train__OP_0..24_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.96
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/pt-en/formatted/Multilingual_TEDx/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..23_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-en/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+      tags:
+        sub_task: silence
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: pt
+      target_lang: en
+    type: group
+    weight: 0.0141
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/ar-fr/formatted/CommonVoiceAR2FR/rendered/train_shards/train__OP_0..22_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/ar-fr/formatted/CommonVoiceAR2FR/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..24_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: ar
+      target_lang: fr
+    type: group
+    weight: 0.0137
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-ar/formatted/CommonVoiceFR2AR/rendered/train_shards/train__OP_0..44_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/fr-ar/formatted/CommonVoiceFR2AR/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..48_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: fr
+      target_lang: ar
+    type: group
+    weight: 0.0191
+  - input_cfg:
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/ar-en/formatted/CoVoST/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/ar-en/formatted/CoVoST/rendered/train_contextual_biasing.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: ar
+      target_lang: en
+    type: group
+    weight: 0.0008
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/en-ar/formatted/CoVoST/rendered/train_shards/train__OP_0..171_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.98
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/ast/en-ar/formatted/CoVoST/rendered/train_contextual_biasing_shards/train_contextual_biasing__OP_0..189_CL_.jsonl
+      tags:
+        sub_task: contextual_biasing
+      type: multimodal_conversation
+      weight: 0.02
+    tags:
+      source_lang: en
+      target_lang: ar
+    type: group
+    weight: 0.0377
+  tags:
+    task: ast
+  type: group
+  weight: 0.25
+- input_cfg:
+  - input_cfg:
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/diarization/en/formatted/ami/rendered/train_shards/train__OP_0..7_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.5055
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/diarization/en/formatted/icsi/rendered/train_shards/train__OP_0..7_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.4945
+    tags:
+      lang: en
+    type: group
+    weight: 0.25
+  - input_cfg:
+    - manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/diarization/fr/formatted/cfpp2000/rendered/train.jsonl
+      type: multimodal_conversation
+      weight: 0.0816
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/diarization/fr/formatted/tcof/rendered/train_shards/train__OP_0..11_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.2737
+    - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/diarization/fr/formatted/eslo/rendered/train_shards/train__OP_0..26_CL_.jsonl
+      type: multimodal_conversation
+      weight: 0.6447
+    tags:
+      lang: fr
+    type: group
+    weight: 0.75
+  tags:
+    task: diarization
+  type: group
+  weight: 0.01
+- input_cfg:
+  - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/misc/multilang/formatted/CVMultiTurn/per_turn/train_shards/train__OP_0..199_CL_.jsonl
+    type: multimodal_conversation
+    weight: 0.5
+  - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/misc/multilang/formatted/CVMultiTurn/shared_prompt/train_shards/train__OP_0..199_CL_.jsonl
+    type: multimodal_conversation
+    weight: 0.5
+  tags:
+    lang: mixed
+    task: multiturn_asr_ast
+  type: group
+  weight: 0.05
+- input_cfg:
+  - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/misc/multilang/formatted/VoxCeleb/rendered/train_shards/train__OP_0..39_CL_.jsonl
+    type: multimodal_conversation
+  tags:
+    lang: mixed
+    task: diarization
+  type: group
+  weight: 0.01
+- input_cfg:
+  - manifest_filepath: /lustre/fsn1/projects/rech/qgz/commun/audio/nemo/misc/multilang/formatted/VoxLingua_lang_identification/rendered/train_shards/train__OP_0..90_CL_.jsonl
+    type: multimodal_conversation
+  tags:
+    lang: mixed
+    task: language_identification
+  type: group
+  weight: 0.01

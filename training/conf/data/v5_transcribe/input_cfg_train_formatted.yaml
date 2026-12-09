@@ -1,0 +1,1463 @@
+# ============================================================
+# input_cfg_train.yaml with every manifest taken from formatted/ (rendered/: key-value
+# prompts, build_formatted*.py + render_formatted.py). A rendered file holds the
+# combinations of events / hesitations / case / numbers / language tags of its dataset,
+# so the events / disfluencies / events_disfluencies variants and the contextual
+# biasing files of clean/ are folded into it: its weight is the sum of theirs.
+# Nonspeech lines keep their own file and weight. Contextual biasing: not yet
+# generated on formatted/. Hours and rows: those of input_cfg_train.yaml.
+# ============================================================
+
+# ============================================================
+# v4 — ASR / AST / diarization only   (Luciole-Audio-1.0-ASR)
+# Speech-recognition profile cut from v4/input_cfg_train.yaml: the ASR and
+# AST buckets are kept as is (same datasets, same language split), every
+# QA / AQA / OTHER bucket is dropped, and diarization becomes a
+# bucket of its own. CVMultiTurn (transcription / translation chains) comes
+# in its asr_ast form, without the accent / gender / age follow-ups, and
+# VoxCeleb (glued clips, speakers + timestamps) is a small diarization bucket.
+# A 2% text-only bucket (v4 had 1%) keeps the LLM's text chat ability.
+# Sum: 65 + 25 + 1 + 5 + 1 + 1 + 2 = 100
+# Audio: ~135 663 h in all (per-manifest hours / max_dur from v4/metadata.csv;
+# CVMultiTurn/mixed_asr_ast is not in it, measured on JZ over every audio turn).
+# ============================================================
+
+# ============================================================
+# ASR — 65%   [121 464 h, max_dur=860.0, 37 302 705 rows]
+# ============================================================
+# Datasets with events / disfluencies / events_disfluencies variants (same
+# audio, other prompt + target) are wrapped in a group, weights per the
+# rules at the top of the file.
+- type: group
+  weight: 0.65
+  tags: {task: asr}
+  input_cfg:
+
+    # FR — 29% of ASR [11 563 h]
+    - type: group
+      weight: 0.29
+      tags: {lang: fr}
+      input_cfg:
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/FLEURS/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        # Speech-MASSIVE: voice-assistant commands read aloud, lowercase with no punctuation; small: no biasing variant
+        - type: multimodal_conversation
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/Speech-MASSIVE/rendered/train.jsonl
+        - type: group
+          weight: 0.08
+          input_cfg:
+            - type: group
+              weight: 1
+              input_cfg:
+                - type: multimodal_conversation
+                  weight: 0.96
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/Multilingual_LibriSpeech_recasepunc/rendered/train_recasepunc.jsonl
+                - type: multimodal_conversation
+                  weight: 0.04
+                  tags: {sub_task: contextual_biasing}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/Multilingual_LibriSpeech_recasepunc/rendered/train_recasepunc_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CommonVoice/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CommonVoice/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/PxSLU/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/PxSLU/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/VoxForge/rendered/train_recasepunc.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/VoxForge/rendered/train_recasepunc_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/ACSYNT/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/ACSYNT/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LINAGORA_Meetings/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LINAGORA_Meetings/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LVL-Atril-CTFAR/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LVL-Atril-CTFAR/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LVL-Atril-CTFAR/rendered/train_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LVL-Atril-CTFNN1/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LVL-Atril-CTFNN1/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LVL-Atril-CTFNN1/rendered/train_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/PFC/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/PFC/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/Multilingual_TEDx/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/SimSamu/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/SimSamu/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/VoxPopuli/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/VoxPopuli/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/AfricanAccentedFrench/rendered/train_recasepunc.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/AfricanAccentedFrench/rendered/train_recasepunc_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.94
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CFPB/rendered/train_recasepunc.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CFPB/rendered/train_recasepunc_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.02
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CFPB/rendered/train_recasepunc_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CFPP2000/rendered/train_recasepunc.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CFPP2000/rendered/train_recasepunc_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CLAPI/rendered/train_recasepunc.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/CLAPI/rendered/train_recasepunc_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/ESLO/rendered/train_recasepunc.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/ESLO/rendered/train_recasepunc_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/ESLO/rendered/train_recasepunc_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LesVocaux/rendered/train_recasepunc.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/LesVocaux/rendered/train_recasepunc_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/TCOF_Adultes/rendered/train_recasepunc.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/TCOF_Adultes/rendered/train_recasepunc_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/TCOF_Enfants/rendered/train_recasepunc.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/TCOF_Enfants/rendered/train_recasepunc_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/OFROM/rendered/train_recasepunc.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/OFROM/rendered/train_recasepunc_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/Yodas2/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/Yodas2/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/Yodas2/rendered/train_nonspeech.jsonl
+        # YouTubeFr — wrap the 7 splits in a single collection so they
+        # compete with the other FR ASR datasets as one entity (not seven).
+        # weight: 0.18 means "this collection gets 18% of the FR ASR budget";
+        # the remaining 82% is split data-driven among the other FR datasets.
+        - type: group
+          weight: 0.18
+          input_cfg:
+            - type: group
+              input_cfg:
+                - type: multimodal_conversation
+                  weight: 0.86
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split0.jsonl
+                - type: multimodal_conversation
+                  weight: 0.04
+                  tags: {sub_task: contextual_biasing}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split0_contextual_biasing.jsonl
+                - type: multimodal_conversation
+                  weight: 0.1
+                  tags: {sub_task: nonspeech}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split0_nonspeech.jsonl
+            - type: group
+              input_cfg:
+                - type: multimodal_conversation
+                  weight: 0.86
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split1.jsonl
+                - type: multimodal_conversation
+                  weight: 0.04
+                  tags: {sub_task: contextual_biasing}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split1_contextual_biasing.jsonl
+                - type: multimodal_conversation
+                  weight: 0.1
+                  tags: {sub_task: nonspeech}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split1_nonspeech.jsonl
+            - type: group
+              input_cfg:
+                - type: multimodal_conversation
+                  weight: 0.86
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split2.jsonl
+                - type: multimodal_conversation
+                  weight: 0.04
+                  tags: {sub_task: contextual_biasing}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split2_contextual_biasing.jsonl
+                - type: multimodal_conversation
+                  weight: 0.1
+                  tags: {sub_task: nonspeech}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split2_nonspeech.jsonl
+            - type: group
+              input_cfg:
+                - type: multimodal_conversation
+                  weight: 0.86
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split3.jsonl
+                - type: multimodal_conversation
+                  weight: 0.04
+                  tags: {sub_task: contextual_biasing}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split3_contextual_biasing.jsonl
+                - type: multimodal_conversation
+                  weight: 0.1
+                  tags: {sub_task: nonspeech}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split3_nonspeech.jsonl
+            - type: group
+              input_cfg:
+                - type: multimodal_conversation
+                  weight: 0.86
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split4.jsonl
+                - type: multimodal_conversation
+                  weight: 0.04
+                  tags: {sub_task: contextual_biasing}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split4_contextual_biasing.jsonl
+                - type: multimodal_conversation
+                  weight: 0.1
+                  tags: {sub_task: nonspeech}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split4_nonspeech.jsonl
+            - type: group
+              input_cfg:
+                - type: multimodal_conversation
+                  weight: 0.86
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split5.jsonl
+                - type: multimodal_conversation
+                  weight: 0.04
+                  tags: {sub_task: contextual_biasing}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split5_contextual_biasing.jsonl
+                - type: multimodal_conversation
+                  weight: 0.1
+                  tags: {sub_task: nonspeech}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split5_nonspeech.jsonl
+            - type: group
+              input_cfg:
+                - type: multimodal_conversation
+                  weight: 0.86
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split6.jsonl
+                - type: multimodal_conversation
+                  weight: 0.04
+                  tags: {sub_task: contextual_biasing}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split6_contextual_biasing.jsonl
+                - type: multimodal_conversation
+                  weight: 0.1
+                  tags: {sub_task: nonspeech}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/fr/formatted/YouTubeFr/rendered/train_split6_nonspeech.jsonl
+    # EN — 29% of ASR [91 034 h]
+    - type: group
+      weight: 0.29
+      tags: {lang: en}
+      input_cfg:
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/CommonVoice/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/CommonVoice/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/FLEURS/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/Multilingual_LibriSpeech/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/VoxPopuli/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/VoxPopuli/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/AMI/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/AMI/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/ICSI/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/ICSI/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/GigaSpeech/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/GigaSpeech/rendered/train_contextual_biasing.jsonl
+        # SLUE-SQA5 (train): Wikipedia passages read aloud (40 s chunks) 75 %, the spoken questions
+        # (other audio) 25 %; the group competes with its siblings like the documents
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.75
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/SLUE-SQA5/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.25
+              tags: {sub_task: questions}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/SLUE-SQA5_questions/rendered/train_questions.jsonl
+        - type: group
+          weight: 0.08
+          input_cfg:
+            - type: group
+              input_cfg:
+                - type: multimodal_conversation
+                  weight: 0.96
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/PeoplesSpeech/rendered/train.jsonl
+                - type: multimodal_conversation
+                  weight: 0.04
+                  tags: {sub_task: contextual_biasing}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/PeoplesSpeech/rendered/train_contextual_biasing.jsonl
+            - type: group
+              input_cfg:
+                - type: multimodal_conversation
+                  weight: 0.96
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/PeoplesSpeech/rendered/train_sa.jsonl
+                - type: multimodal_conversation
+                  weight: 0.04
+                  tags: {sub_task: contextual_biasing}
+                  manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/PeoplesSpeech/rendered/train_sa_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/TEDLIUM/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/TEDLIUM/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/Yodas2/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/Yodas2/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/en/formatted/Yodas2/rendered/train_nonspeech.jsonl
+
+    # DE — 8% of ASR   [5 978 h]
+    - type: group
+      weight: 0.08
+      tags: {lang: de}
+      input_cfg:
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/CommonVoice/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/CommonVoice/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/FLEURS/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        # Speech-MASSIVE: voice-assistant commands read aloud, lowercase with no punctuation; small: no biasing variant
+        - type: multimodal_conversation
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Speech-MASSIVE/rendered/train.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Multilingual_TEDx/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Multilingual_LibriSpeech/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/VoxPopuli/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/VoxPopuli/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Yodas2/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Yodas2/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/de/formatted/Yodas2/rendered/train_nonspeech.jsonl
+
+    # ES — 8% of ASR   [5 299 h]
+    - type: group
+      weight: 0.08
+      tags: {lang: es}
+      input_cfg:
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/CommonVoice/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/CommonVoice/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/FLEURS/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        # Speech-MASSIVE: voice-assistant commands read aloud, lowercase with no punctuation; small: no biasing variant
+        - type: multimodal_conversation
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/Speech-MASSIVE/rendered/train.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/Multilingual_TEDx/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/Multilingual_LibriSpeech/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/VoxPopuli/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/VoxPopuli/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/Yodas2/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/Yodas2/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/es/formatted/Yodas2/rendered/train_nonspeech.jsonl
+
+    # IT — 6% of ASR   [2 069 h]
+    - type: group
+      weight: 0.06
+      tags: {lang: it}
+      input_cfg:
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/CommonVoice/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/CommonVoice/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/FLEURS/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/Multilingual_TEDx/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/Multilingual_LibriSpeech/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/VoxPopuli/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/VoxPopuli/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/Yodas2/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/Yodas2/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/it/formatted/Yodas2/rendered/train_nonspeech.jsonl
+
+    # NL — 5% of ASR   [2 061 h]
+    - type: group
+      weight: 0.05
+      tags: {lang: nl}
+      input_cfg:
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/CommonVoice/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/CommonVoice/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/FLEURS/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        # Speech-MASSIVE: voice-assistant commands read aloud, lowercase with no punctuation; small: no biasing variant
+        - type: multimodal_conversation
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/Speech-MASSIVE/rendered/train.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/Multilingual_LibriSpeech/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/VoxPopuli/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/VoxPopuli/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/Yodas2/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/Yodas2/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/nl/formatted/Yodas2/rendered/train_nonspeech.jsonl
+
+    # PT — 5% of ASR   [1 842 h]
+    - type: group
+      weight: 0.05
+      tags: {lang: pt}
+      input_cfg:
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/CommonVoice/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/CommonVoice/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/FLEURS/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        # Speech-MASSIVE: voice-assistant commands read aloud, lowercase with no punctuation; small: no biasing variant
+        - type: multimodal_conversation
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/Speech-MASSIVE/rendered/train.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/Multilingual_LibriSpeech/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/Multilingual_LibriSpeech/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/Multilingual_TEDx/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/Yodas2/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/Yodas2/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/pt/formatted/Yodas2/rendered/train_nonspeech.jsonl
+
+  # AR — 10% of ASR   [1 619 h]
+    - type: group
+      weight: 0.10
+      tags: {lang: ar}
+      input_cfg:
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/CommonVoice/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/CommonVoice/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/FLEURS/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/FLEURS/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/FLEURS_nonspeech/rendered/train_nonspeech.jsonl
+        # Speech-MASSIVE: voice-assistant commands read aloud, lowercase with no punctuation; small: no biasing variant
+        - type: multimodal_conversation
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/Speech-MASSIVE/rendered/train.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/Multilingual_TEDx/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/ARABIC-SPEECH/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/ARABIC-SPEECH/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/ESCWA/rendered/all.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/ESCWA/rendered/all_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/MASC/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/MASC/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/MGB2/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/MGB2/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/MGB5/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/MGB5/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/TARIC/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/TARIC/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.96
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/TunSwitch/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/TunSwitch/rendered/train_contextual_biasing.jsonl
+        - type: group
+          input_cfg:
+            - type: multimodal_conversation
+              weight: 0.86
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/Yodas2/rendered/train.jsonl
+            - type: multimodal_conversation
+              weight: 0.04
+              tags: {sub_task: contextual_biasing}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/Yodas2/rendered/train_contextual_biasing.jsonl
+            - type: multimodal_conversation
+              weight: 0.1
+              tags: {sub_task: nonspeech}
+              manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/asr/ar/formatted/Yodas2/rendered/train_nonspeech.jsonl
+
+    # CODE-SWITCHING — 1.5% of ASR   [414.7 h]
+    # CS-FLEURS xtts/train: FLEURS sentences rewritten with English words,
+    # {fr,de,es,it,pt,nl,ar}-en, generative TTS (3 voices per pair, poor
+    # pronunciation, LLM text): ~2.6 passes. Prompt never names one language.
+    # CVCodeSwitching: 2-5 CommonVoice clips of the 8 languages concatenated
+    # (data/generation/generate_cv_codeswitching.py), real voices, 1/3 of the
+    # language switches by the same multilingual speaker, 50 % noise bed: ~2.1 passes.
+    - type: group
+      weight: 0.015
+      tags: {lang: mixed, sub_task: codeswitching}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.2
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/misc/codeswitching/formatted/CS-FLEURS/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.8
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/misc/codeswitching/formatted/CVCodeSwitching/rendered/train.jsonl
+
+# ============================================================
+# AST — 25%   [11 171 h, max_dur=237.6, 7 679 337 rows]
+# ============================================================
+- type: group
+  tags: {task: ast}
+  weight: 0.25
+  input_cfg:
+    # AST EN→X
+    - type: group
+      tags: {source_lang: en, target_lang: de}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/en-de/formatted/CoVoST/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/en-de/formatted/CoVoST/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: en, target_lang: fr}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/en-fr/formatted/CommonVoiceEN2FR/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/en-fr/formatted/CommonVoiceEN2FR/rendered/train_contextual_biasing.jsonl
+    # AST FR→X
+    - type: group
+      tags: {source_lang: fr, target_lang: de}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-de/formatted/CommonVoiceFR2DE/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-de/formatted/CommonVoiceFR2DE/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: fr, target_lang: es}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-es/formatted/CommonVoiceFR2ES/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-es/formatted/CommonVoiceFR2ES/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: fr, target_lang: es}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.96
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-es/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-es/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-es/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    - type: group
+      tags: {source_lang: fr, target_lang: it}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-it/formatted/CommonVoiceFR2IT/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-it/formatted/CommonVoiceFR2IT/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: fr, target_lang: nl}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-nl/formatted/CommonVoiceFR2NL/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-nl/formatted/CommonVoiceFR2NL/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: fr, target_lang: pt}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-pt/formatted/CommonVoiceFR2PT/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-pt/formatted/CommonVoiceFR2PT/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: fr, target_lang: pt}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.96
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-pt/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-pt/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-pt/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    - type: group
+      tags: {source_lang: fr, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-en/formatted/CoVoST/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-en/formatted/CoVoST/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: fr, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-en/formatted/CommonVoiceFR2EN/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-en/formatted/CommonVoiceFR2EN/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: fr, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.96
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-en/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-en/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-en/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    # AST DE→X
+    - type: group
+      tags: {source_lang: de, target_lang: fr}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/de-fr/formatted/CommonVoiceDE2FR/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/de-fr/formatted/CommonVoiceDE2FR/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: de, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/de-en/formatted/CoVoST/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/de-en/formatted/CoVoST/rendered/train_contextual_biasing.jsonl
+    # AST ES -> X
+    - type: group
+      tags: {source_lang: es, target_lang: fr}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-fr/formatted/CommonVoiceES2FR/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-fr/formatted/CommonVoiceES2FR/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: es, target_lang: fr}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.97
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-fr/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-fr/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.01
+          tags: {sub_task: events_silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-fr/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    - type: group
+      tags: {source_lang: es, target_lang: it}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.97
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-it/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-it/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.01
+          tags: {sub_task: events_silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-it/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    - type: group
+      tags: {source_lang: es, target_lang: pt}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.96
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-pt/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-pt/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-pt/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    - type: group
+      tags: {source_lang: es, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-en/formatted/CoVoST/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-en/formatted/CoVoST/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: es, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.96
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-en/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-en/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/es-en/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    # AST IT→X
+    - type: group
+      tags: {source_lang: it, target_lang: fr}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-fr/formatted/CommonVoiceIT2FR/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-fr/formatted/CommonVoiceIT2FR/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: it, target_lang: es}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.97
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-es/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-es/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.01
+          tags: {sub_task: events_silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-es/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    - type: group
+      tags: {source_lang: it, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-en/formatted/CoVoST/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-en/formatted/CoVoST/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: it, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.96
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-en/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-en/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/it-en/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    # AST NL -> X
+    - type: group
+      tags: {source_lang: nl, target_lang: fr}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/nl-fr/formatted/CommonVoiceNL2FR/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/nl-fr/formatted/CommonVoiceNL2FR/rendered/train_contextual_biasing.jsonl
+    # AST PT -> X
+    - type: group
+      tags: {source_lang: pt, target_lang: fr}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-fr/formatted/CommonVoicePT2FR/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-fr/formatted/CommonVoicePT2FR/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: pt, target_lang: es}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.96
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-es/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-es/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-es/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    - type: group
+      tags: {source_lang: pt, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-en/formatted/CoVoST/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-en/formatted/CoVoST/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: pt, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.96
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-en/formatted/Multilingual_TEDx/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-en/formatted/Multilingual_TEDx/rendered/train_contextual_biasing.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: silence}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/pt-en/formatted/Multilingual_TEDx/rendered/train_nonspeech.jsonl
+    # AST AR <-> X
+    - type: group
+      tags: {source_lang: ar, target_lang: fr}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/ar-fr/formatted/CommonVoiceAR2FR/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/ar-fr/formatted/CommonVoiceAR2FR/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: fr, target_lang: ar}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-ar/formatted/CommonVoiceFR2AR/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/fr-ar/formatted/CommonVoiceFR2AR/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: ar, target_lang: en}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/ar-en/formatted/CoVoST/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/ar-en/formatted/CoVoST/rendered/train_contextual_biasing.jsonl
+    - type: group
+      tags: {source_lang: en, target_lang: ar}
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.98
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/en-ar/formatted/CoVoST/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.02
+          tags: {sub_task: contextual_biasing}
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/ast/en-ar/formatted/CoVoST/rendered/train_contextual_biasing.jsonl
+
+
+# ============================================================
+# DIARIZATION — 1%   [826 h, max_dur=90.0, 86 197 rows]
+# en 25% / fr 75%; within a language each corpus gets its share of the
+# samples. ~3-4 passes per 100k steps (v4 8B: ~4.8 at 1.5%), and the
+# bucket at ~3.5% of the audio seen (long recordings).
+# ============================================================
+- type: group
+  tags: {task: diarization}
+  weight: 0.01
+  input_cfg:
+    - type: group
+      tags: {lang: en}
+      weight: 0.25
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.5055
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/diarization/en/formatted/ami/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.4945
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/diarization/en/formatted/icsi/rendered/train.jsonl
+    - type: group
+      tags: {lang: fr}
+      weight: 0.75
+      input_cfg:
+        - type: multimodal_conversation
+          weight: 0.0816
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/diarization/fr/formatted/cfpp2000/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.2737
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/diarization/fr/formatted/tcof/rendered/train.jsonl
+        - type: multimodal_conversation
+          weight: 0.6447
+          manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/diarization/fr/formatted/eslo/rendered/train.jsonl
+
+# ============================================================
+# MULTI-TURN ASR / AST / LID — 5%   [1 000 000 rows per file]
+# CommonVoice, 8 languages (build_formatted_multiturn.py): per_turn = a kv prompt
+# at each turn (transcribe / translate / identify language) about 1-3 clips;
+# shared_prompt = one kv prompt, then 2-5 clips each answered by it.
+# ============================================================
+- type: group
+  tags: {task: multiturn_asr_ast, lang: mixed}
+  weight: 0.05
+  input_cfg:
+    - type: multimodal_conversation
+      weight: 0.5
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/misc/multilang/formatted/CVMultiTurn/per_turn/train.jsonl
+    - type: multimodal_conversation
+      weight: 0.5
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/misc/multilang/formatted/CVMultiTurn/shared_prompt/train.jsonl
+
+# ============================================================
+# SPEAKER DIARIZATION (VoxCeleb) — 1%   [1 481 h, max_dur=90.0, 199 994 rows]
+# VoxCeleb as diarization, timestamps only (Task: diarize, Transcript: no): 2-5
+# clips glued into one audio, a speaker coming back in another of their videos
+# (build_formatted_speaker.py). Many voices, which the diarization corpora lack.
+# ============================================================
+- type: group
+  tags: {task: diarization, lang: mixed}
+  weight: 0.01
+  input_cfg:
+    - type: multimodal_conversation
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/misc/multilang/formatted/VoxCeleb/rendered/train.jsonl
+
+# ============================================================
+# LANGUAGE IDENTIFICATION — 1%   [1 656 h, max_dur=20.0, 613 248 rows]
+# VoxLingua107 (voxlingua2nemo.py), 106 classes: fr/en/de/it/es/nl/ar/pt
+# whole, zh/hi/bn/ru/ur/id/ja 10k clips, others 1k; the clips of the en and fr
+# prompt manifests merged (450 415). The answer is the language tag, or the English
+# name with "Language name: yes" (1/3).
+# ============================================================
+- type: group
+  tags: {task: language_identification, lang: mixed}
+  weight: 0.01
+  input_cfg:
+    - type: multimodal_conversation
+      manifest_filepath: ${oc.env:DATA_FOLDER}/nemo/misc/multilang/formatted/VoxLingua_lang_identification/rendered/train.jsonl
